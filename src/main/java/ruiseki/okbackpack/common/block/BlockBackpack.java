@@ -266,10 +266,17 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
         ForgeDirection facing = getDirectionForHeading(heading);
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TEBackpack backpack) {
+            backpack.loadFromItemStack(itemIn);
             backpack.setFacing(facing);
             if (!world.isRemote) {
                 backpack.getWrapper()
                     .forceStopAllJukeboxes(world, x + 0.5f, y + 0.5f, z + 0.5f);
+            }
+            if (getLightValue(world, x, y, z) > 0) {
+                world.func_147451_t(x, y, z);
+            }
+            if (!world.isRemote && isProvidingWeakPower(world, x, y, z, 0) > 0) {
+                world.notifyBlocksOfNeighborChange(x, y, z, this);
             }
         }
     }
@@ -382,6 +389,9 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
 
         root.setTag(BackpackWrapper.BACKPACK_NBT, wrapper.serializeNBT());
         drop.setTagCompound(root);
+        if (wrapper.hasCustomInventoryName()) {
+            drop.setStackDisplayName(wrapper.getInventoryName());
+        }
         return drop;
     }
 

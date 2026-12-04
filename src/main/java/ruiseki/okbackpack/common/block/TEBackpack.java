@@ -6,6 +6,7 @@ import java.util.Map;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
@@ -67,20 +68,64 @@ public class TEBackpack extends TileEntityOK implements ISidedInventory, IGuiHol
 
     public TEBackpack(@Nullable BackpackTier tier) {
         wrapper = tier == null ? new BackpackWrapper() : new BackpackWrapper(tier);
-        this.wrapper.setInventorySlotChangeHandler(() -> {
-            markDirty();
-            onSendUpdate();
-        });
+        bindWrapperChangeHandler();
         refreshAccessibleSlots();
     }
 
     public void setWrapper(BackpackWrapper wrapper) {
         this.wrapper = wrapper;
-        this.wrapper.setInventorySlotChangeHandler(() -> {
-            markDirty();
-            onSendUpdate();
-        });
+        bindWrapperChangeHandler();
         refreshAccessibleSlots();
+    }
+
+    public void loadFromItemStack(@Nullable ItemStack stack) {
+        if (stack == null) return;
+
+        NBTTagCompound root = stack.getTagCompound();
+        if (root != null && root.hasKey(BackpackWrapper.BACKPACK_NBT, 10)) {
+            this.wrapper.deserializeNBT(
+                (NBTTagCompound) root.getCompoundTag(BackpackWrapper.BACKPACK_NBT)
+                    .copy());
+        }
+        if (stack.hasDisplayName()) {
+            this.wrapper.customName = stack.getDisplayName();
+        }
+
+        bindWrapperChangeHandler();
+        refreshAccessibleSlots();
+        markDirty();
+        onSendUpdate();
+    }
+
+    private void bindWrapperChangeHandler() {
+        if (this.wrapper != null) {
+            this.wrapper.setInventorySlotChangeHandler(() -> {
+                markDirty();
+                onSendUpdate();
+            });
+        }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        bindWrapperChangeHandler();
+        refreshAccessibleSlots();
+    }
+
+    @Override
+    protected void onSendUpdate() {
+        if (worldObj == null) return;
+        getPos();
+        super.onSendUpdate();
+    }
+
+    @Override
+    public void onUpdateReceived() {
+        super.onUpdateReceived();
+        if (worldObj != null && worldObj.isRemote) {
+            worldObj.markBlockRangeForRenderUpdate(xCoord, yCoord, zCoord, xCoord, yCoord, zCoord);
+        }
     }
 
     private void refreshAccessibleSlots() {
