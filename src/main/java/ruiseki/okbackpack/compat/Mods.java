@@ -23,6 +23,8 @@ public enum Mods implements IMod, ITargetMod {
     EtFuturum("etfuturum"),
     TConstruct("TConstruct"),
     LogisticsPipes("LogisticsPipes"),
+    EnderCore("endercore"),
+    CoFHCore("CoFHCore"),
     Thaumcraft("Thaumcraft"),
     FindIt("findit"),
     ;

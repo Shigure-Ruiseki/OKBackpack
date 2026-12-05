@@ -19,6 +19,10 @@ public enum Mixins implements IMixins {
         .setApplyIf(() -> GeneralConfig.enableTravelersUpgrades)
         .setPhase(Phase.EARLY)),
 
+    HOPPER(new MixinBuilder("Hopper extended backpack capacity compatibility")
+        .addCommonMixins("minecraft.MixinTileEntityHopper")
+        .setPhase(Phase.EARLY)),
+
     THAUMCRAFT(new MixinBuilder("Thaumcraft Mixin")
         .addCommonMixins("thaumcraft.MixinTileMagicWorkbench", "thaumcraft.MixinTileMagicWorkbenchCharger")
         .setPhase(Phase.LATE)
@@ -39,6 +43,16 @@ public enum Mixins implements IMixins {
             "logisticspipes.MixinInventoryIteratorSided")
         .setPhase(Phase.LATE)
         .addRequiredMod(Mods.LogisticsPipes)),
+
+    ENDERCORE(new MixinBuilder("EnderCore extended backpack capacity compatibility")
+        .addCommonMixins("endercore.MixinItemUtil")
+        .setPhase(Phase.LATE)
+        .addRequiredMod(Mods.EnderCore)),
+
+    COFHCORE(new MixinBuilder("CoFHCore extended backpack capacity compatibility")
+        .addCommonMixins("cofh.MixinInventoryHelper")
+        .setPhase(Phase.LATE)
+        .addRequiredMod(Mods.CoFHCore)),
 
     GUI_BACKPACK_OPENER(new MixinBuilder("Backpack GUI opener")
         .addSidedMixins(

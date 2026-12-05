@@ -266,14 +266,69 @@ public class BackpackWrapper implements IBackpackWrapper {
         return extracted;
     }
 
+    private @Nullable ItemStack insertItemDirect(int slot, @Nullable ItemStack stack, boolean simulate) {
+        if (stack == null || stack.stackSize <= 0) return null;
+        if (!backpackHandler.isVisualSlot(slot) || !canAddStack(slot, stack)) {
+            return stack;
+        }
+
+        Map<Integer, IInventoryModifiable> mods = gatherCapabilityUpgrades(IInventoryModifiable.class);
+        for (IInventoryModifiable mod : mods.values()) {
+            stack = mod.onInsert(slot, stack, simulate);
+            if (stack == null) return null;
+        }
+
+        return backpackHandler.insertItem(slot, stack, simulate);
+    }
+
     @Override
     public @Nullable ItemStack insertItem(@Nullable ItemStack stack, boolean simulate) {
         if (stack == null || stack.stackSize <= 0) return null;
 
         ItemStack remaining = ItemHandlerHelpers.copyStackWithSize(stack, stack.stackSize);
+        int slotCount = backpackHandler.getSlots();
+        boolean attempted = false;
 
-        for (int i = 0; i < backpackHandler.getSlots() && remaining != null; i++) {
-            remaining = insertItem(i, remaining, simulate);
+        // Pass 1: memorized slots with existing matching stacks
+        for (int i = 0; i < slotCount && remaining != null; i++) {
+            if (!backpackHandler.isSlotMemorized(i)) continue;
+            ItemStack existing = backpackHandler.getStackInSlot(i);
+            if (existing != null && ItemHandlerHelpers.canItemStacksStack(existing, remaining)) {
+                attempted = true;
+                remaining = insertItemDirect(i, remaining, simulate);
+            }
+        }
+
+        // Pass 2: empty memorized slots
+        for (int i = 0; i < slotCount && remaining != null; i++) {
+            if (!backpackHandler.isSlotMemorized(i)) continue;
+            if (backpackHandler.getStackInSlot(i) == null) {
+                attempted = true;
+                remaining = insertItemDirect(i, remaining, simulate);
+            }
+        }
+
+        // Pass 3: non-memorized slots with existing matching stacks
+        for (int i = 0; i < slotCount && remaining != null; i++) {
+            if (backpackHandler.isSlotMemorized(i)) continue;
+            ItemStack existing = backpackHandler.getStackInSlot(i);
+            if (existing != null && ItemHandlerHelpers.canItemStacksStack(existing, remaining)) {
+                attempted = true;
+                remaining = insertItemDirect(i, remaining, simulate);
+            }
+        }
+
+        // Pass 4: empty non-memorized slots
+        for (int i = 0; i < slotCount && remaining != null; i++) {
+            if (backpackHandler.isSlotMemorized(i)) continue;
+            if (backpackHandler.getStackInSlot(i) == null) {
+                attempted = true;
+                remaining = insertItemDirect(i, remaining, simulate);
+            }
+        }
+
+        if (!attempted && remaining != null && slotCount > 0) {
+            remaining = insertItemDirect(0, remaining, simulate);
         }
 
         return remaining;

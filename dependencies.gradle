@@ -54,6 +54,7 @@ dependencies {
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:EnderIO:2.10.46:dev") // Test Battery Upgrade
 
     compileOnly("com.github.Shigure-Ruiseki:JFMUY:26.07.31.1:dev") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:EnderCore:0.5.15:dev") { transitive = false }
 
     compileOnlyApi('com.github.GTNewHorizons:Angelica:2.2.17:dev') { transitive = false }
     compileOnlyApi("com.github.GTNewHorizons:InventoryBogoSorter:1.3.54-GTNH:dev") { transitive = false }
