@@ -41,10 +41,16 @@ public class BackpackItemStackHandler extends BaseItemStackHandler implements IM
         if (memorizedSlotStack.get(slot) == null) {
             return !BackpackEntityHelpers.isBackpackStack(stack, false) || wrapper.canAddStack(slot, stack);
         }
+        return matchesMemoryStack(slot, stack);
+    }
+
+    private boolean matchesMemoryStack(int slot, ItemStack stack) {
+        ItemStack mem = memorizedSlotStack.get(slot);
+        if (mem == null) return false;
         if (memorizedSlotRespectNbtList.get(slot)) {
-            return ItemStack.areItemStacksEqual(stack, memorizedSlotStack.get(slot));
+            return stack.isItemEqual(mem) && ItemStack.areItemStackTagsEqual(stack, mem);
         }
-        return ItemHelpers.areItemsEqualIgnoreDurability(stack, memorizedSlotStack.get(slot));
+        return ItemHelpers.areItemsEqualIgnoreDurability(stack, mem);
     }
 
     @Override
@@ -183,10 +189,7 @@ public class BackpackItemStackHandler extends BaseItemStackHandler implements IM
             ItemStack mem = memorizedSlotStack.get(i);
             if (mem == null) continue;
 
-            boolean match = memorizedSlotRespectNbtList.get(i) ? ItemStack.areItemStacksEqual(stack, mem)
-                : stack.isItemEqual(mem);
-
-            if (!match) continue;
+            if (!matchesMemoryStack(i, stack)) continue;
 
             stack = insertItem(i, stack, simulate);
             if (stack == null) return null;

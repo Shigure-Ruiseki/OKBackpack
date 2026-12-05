@@ -14,6 +14,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.cleanroommc.modularui.api.IGuiHolder;
@@ -23,6 +24,10 @@ import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.ModularScreen;
 import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.gtnewhorizon.gtnhlib.capability.CapabilityProvider;
+import com.gtnewhorizon.gtnhlib.capability.item.ItemIO;
+import com.gtnewhorizon.gtnhlib.capability.item.ItemSink;
+import com.gtnewhorizon.gtnhlib.capability.item.ItemSource;
 
 import cofh.api.energy.IEnergyHandler;
 import cpw.mods.fml.common.Optional;
@@ -31,16 +36,20 @@ import cpw.mods.fml.relauncher.SideOnly;
 import lombok.experimental.Delegate;
 import ruiseki.okbackpack.api.tier.BackpackTier;
 import ruiseki.okbackpack.api.wrapper.IBatteryUpgrade;
+import ruiseki.okbackpack.api.wrapper.IInfinityUpgrade;
 import ruiseki.okbackpack.api.wrapper.ITankUpgrade;
+import ruiseki.okbackpack.api.wrapper.IVoidUpgrade;
 import ruiseki.okbackpack.client.gui.container.BackpackModularScreen;
 import ruiseki.okbackpack.compat.thaumcraft.IVisChargeTarget;
+import ruiseki.okcore.helper.ItemHandlerHelpers;
 import ruiseki.okcore.persist.nbt.NBTPersist;
 import ruiseki.okcore.tileentity.TileEntityOK;
 import tconstruct.api.IExtendedStackLimitProvider;
 
 @Optional.Interface(iface = "tconstruct.api.IExtendedStackLimitProvider", modid = "TConstruct")
-public class TEBackpack extends TileEntityOK implements ISidedInventory, IGuiHolder<SidedPosGuiData>,
-    TileEntityOK.ITickingTile, IEnergyHandler, IFluidHandler, IVisChargeTarget, IExtendedStackLimitProvider {
+public class TEBackpack extends TileEntityOK
+    implements ISidedInventory, IGuiHolder<SidedPosGuiData>, TileEntityOK.ITickingTile, IEnergyHandler, IFluidHandler,
+    IVisChargeTarget, IExtendedStackLimitProvider, CapabilityProvider {
 
     private int[] allSlots;
 
@@ -318,7 +327,231 @@ public class TEBackpack extends TileEntityOK implements ISidedInventory, IGuiHol
 
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return true;
+        if (slot < 0 || slot >= getSizeInventory() || stack == null) {
+            return false;
+        }
+        return wrapper.getStackHandler()
+            .isItemValid(slot, stack) && wrapper.canAddStack(slot, stack);
+    }
+
+    @Override
+    public @Nullable <T> T getCapability(@NotNull Class<T> capability, @NotNull ForgeDirection side) {
+        if (capability == ItemIO.class || capability == ItemSink.class || capability == ItemSource.class) {
+            return capability.cast(new BackpackItemIO(this, side));
+        }
+        return null;
+    }
+
+    public boolean hasInsertableSpace(int side) {
+        return hasInsertableSpace(side, null, Integer.MAX_VALUE);
+    }
+
+    public boolean hasInsertableSpace(int side, @Nullable int[] allowedSlots, int maxSlotStackLimit) {
+        if (maxSlotStackLimit <= 0) {
+            return false;
+        }
+        int[] candidateSlots = resolveCandidateSlots(side, allowedSlots);
+        if (candidateSlots.length == 0) {
+            return false;
+        }
+        for (int slot : candidateSlots) {
+            ItemStack existing = getStackInSlot(slot);
+            if (existing == null || existing.stackSize <= 0) {
+                return true;
+            }
+            int limit = Math.min(getExtendedStackLimit(slot, existing), maxSlotStackLimit);
+            if (existing.stackSize < limit) {
+                return true;
+            }
+        }
+        return !wrapper.gatherCapabilityUpgrades(IVoidUpgrade.class)
+            .isEmpty();
+    }
+
+    public @Nullable ItemStack insertItemFromSide(@Nullable ItemStack stack, int side, boolean simulate) {
+        return insertItemFromSide(stack, side, null, Integer.MAX_VALUE, simulate);
+    }
+
+    public @Nullable ItemStack insertItemFromSide(@Nullable ItemStack stack, int side, @Nullable int[] allowedSlots,
+        int maxSlotStackLimit, boolean simulate) {
+        if (stack == null || stack.stackSize <= 0) {
+            return null;
+        }
+        if (maxSlotStackLimit <= 0) {
+            return stack.copy();
+        }
+
+        int[] candidateSlots = resolveCandidateSlots(side, allowedSlots);
+        if (candidateSlots.length == 0) {
+            return stack.copy();
+        }
+
+        ItemStack remaining = stack.copy();
+        if (canVoidIncoming(remaining, IVoidUpgrade.VoidType.ANY, candidateSlots)) {
+            return null;
+        }
+
+        boolean changed = false;
+
+        // Pass 1: memorized slots with existing matching stacks
+        for (int slot : candidateSlots) {
+            if (remaining == null || remaining.stackSize <= 0) break;
+            if (!wrapper.isSlotMemorized(slot)) continue;
+            ItemStack existing = getStackInSlot(slot);
+            if (existing == null || !ItemHandlerHelpers.canItemStacksStack(existing, remaining)) continue;
+            int inserted = insertIntoSlot(slot, remaining, existing, side, maxSlotStackLimit, simulate);
+            if (inserted > 0) {
+                changed = true;
+                remaining.stackSize -= inserted;
+                if (remaining.stackSize <= 0) remaining = null;
+            }
+        }
+
+        // Pass 2: empty memorized slots
+        for (int slot : candidateSlots) {
+            if (remaining == null || remaining.stackSize <= 0) break;
+            if (!wrapper.isSlotMemorized(slot)) continue;
+            if (getStackInSlot(slot) != null) continue;
+            int inserted = insertIntoSlot(slot, remaining, null, side, maxSlotStackLimit, simulate);
+            if (inserted > 0) {
+                changed = true;
+                remaining.stackSize -= inserted;
+                if (remaining.stackSize <= 0) remaining = null;
+            }
+        }
+
+        // Pass 3: non-memorized slots with existing matching stacks
+        for (int slot : candidateSlots) {
+            if (remaining == null || remaining.stackSize <= 0) break;
+            if (wrapper.isSlotMemorized(slot)) continue;
+            ItemStack existing = getStackInSlot(slot);
+            if (existing == null || !ItemHandlerHelpers.canItemStacksStack(existing, remaining)) continue;
+            int inserted = insertIntoSlot(slot, remaining, existing, side, maxSlotStackLimit, simulate);
+            if (inserted > 0) {
+                changed = true;
+                remaining.stackSize -= inserted;
+                if (remaining.stackSize <= 0) remaining = null;
+            }
+        }
+
+        if (remaining != null && remaining.stackSize > 0
+            && hasMatchingStoredStack(remaining)
+            && canVoidIncoming(remaining, IVoidUpgrade.VoidType.OVERFLOW, candidateSlots)) {
+            if (changed && !simulate) {
+                markDirty();
+            }
+            return null;
+        }
+
+        // Pass 4: empty non-memorized slots
+        for (int slot : candidateSlots) {
+            if (remaining == null || remaining.stackSize <= 0) break;
+            if (wrapper.isSlotMemorized(slot)) continue;
+            if (getStackInSlot(slot) != null) continue;
+            int inserted = insertIntoSlot(slot, remaining, null, side, maxSlotStackLimit, simulate);
+            if (inserted > 0) {
+                changed = true;
+                remaining.stackSize -= inserted;
+                if (remaining.stackSize <= 0) remaining = null;
+            }
+        }
+
+        if (changed && !simulate) {
+            markDirty();
+        }
+
+        return remaining != null && remaining.stackSize > 0 ? remaining : null;
+    }
+
+    private int[] resolveCandidateSlots(int side, @Nullable int[] allowedSlots) {
+        int[] accessible = getAccessibleSlotsFromSide(side);
+        if (allowedSlots == null) {
+            return accessible;
+        }
+        int slotCount = getSizeInventory();
+        if (slotCount <= 0 || allowedSlots.length == 0) {
+            return new int[0];
+        }
+        boolean[] seen = new boolean[slotCount];
+        int[] filtered = new int[Math.min(allowedSlots.length, slotCount)];
+        int count = 0;
+        for (int slot : allowedSlots) {
+            if (slot >= 0 && slot < slotCount && !seen[slot]) {
+                seen[slot] = true;
+                filtered[count++] = slot;
+            }
+        }
+        if (count == filtered.length) {
+            return filtered;
+        }
+        int[] trimmed = new int[count];
+        System.arraycopy(filtered, 0, trimmed, 0, count);
+        return trimmed;
+    }
+
+    private boolean canVoidIncoming(ItemStack stack, IVoidUpgrade.VoidType expectedType, int[] candidateSlots) {
+        Map<Integer, IVoidUpgrade> voidUpgrades = wrapper.gatherCapabilityUpgrades(IVoidUpgrade.class);
+        if (voidUpgrades.isEmpty()) {
+            return false;
+        }
+        boolean allowedByFilter = false;
+        for (int slot : candidateSlots) {
+            if (wrapper.canInsert(slot, stack)) {
+                allowedByFilter = true;
+                break;
+            }
+        }
+        if (!allowedByFilter) {
+            return false;
+        }
+        for (IVoidUpgrade upgrade : voidUpgrades.values()) {
+            if (upgrade.getVoidType() == expectedType && upgrade.canVoid(stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasMatchingStoredStack(ItemStack stack) {
+        int slotCount = getSizeInventory();
+        for (int i = 0; i < slotCount; i++) {
+            ItemStack existing = getStackInSlot(i);
+            if (existing != null && ItemHandlerHelpers.canItemStacksStack(existing, stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int insertIntoSlot(int slot, ItemStack incoming, @Nullable ItemStack existing, int side,
+        int maxSlotStackLimit, boolean simulate) {
+        if (!canInsertItem(slot, incoming, side)) {
+            return 0;
+        }
+        int limit = Math.min(getExtendedStackLimit(slot, incoming), maxSlotStackLimit);
+        if (limit <= 0) {
+            return 0;
+        }
+        int current = existing == null ? 0 : existing.stackSize;
+        int space = limit - current;
+        if (space <= 0) {
+            return 0;
+        }
+        int toInsert = Math.min(incoming.stackSize, space);
+        if (!simulate) {
+            ItemStack updated;
+            if (existing == null) {
+                updated = incoming.copy();
+                updated.stackSize = !wrapper.gatherCapabilityUpgrades(IInfinityUpgrade.class)
+                    .isEmpty() ? Integer.MAX_VALUE : toInsert;
+            } else {
+                updated = existing.copy();
+                updated.stackSize = current + toInsert;
+            }
+            wrapper.getStackHandler()
+                .setStackInSlot(slot, updated);
+        }
+        return toInsert;
     }
 
     public int getMainColor() {
