@@ -1073,7 +1073,10 @@ public class BackpackWrapper implements IBackpackWrapper {
         if (tag.hasKey(TAB_INDEX_TAG, 3)) this.tabStartIndex = tag.getInteger(TAB_INDEX_TAG);
 
         if (tag.hasKey(UUID_TAG, 8)) {
-            this.uuid = tag.getString(UUID_TAG);
+            String storedUuid = tag.getString(UUID_TAG);
+            if (!storedUuid.isEmpty()) {
+                this.uuid = storedUuid;
+            }
         }
 
         if (tag.hasKey(PLAYER_UUID_TAG, 8)) {
