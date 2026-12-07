@@ -33,6 +33,7 @@ import ruiseki.okbackpack.client.gui.container.BackPackContainer;
 import ruiseki.okbackpack.client.gui.handler.BackpackItemStackHandler;
 import ruiseki.okbackpack.client.gui.slot.ModularBackpackSlot;
 import ruiseki.okbackpack.client.gui.syncHandler.BackpackSHRegisters;
+import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okcore.helper.ItemHandlerHelpers;
 
 public class BackpackBogoSorterServerCompat {
@@ -223,9 +224,7 @@ public class BackpackBogoSorterServerCompat {
 
     @Optional.Method(modid = "bogosorter")
     public static int getStackLimit(IStorageWrapper wrapper, ItemStack stack) {
-        double rawLimit = stack.getMaxStackSize() * wrapper.applyStackLimitModifiers();
-        if (rawLimit >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
-        return (int) Math.ceil(rawLimit);
+        return StackSizeCalculator.calculateStackLimit(stack.getMaxStackSize(), wrapper.applyStackLimitModifiers());
     }
 
 }

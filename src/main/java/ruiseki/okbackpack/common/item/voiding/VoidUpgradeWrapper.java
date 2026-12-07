@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import ruiseki.okbackpack.api.IStorageWrapper;
 import ruiseki.okbackpack.api.wrapper.IVoidUpgrade;
 import ruiseki.okbackpack.common.item.BasicUpgradeWrapper;
+import ruiseki.okcore.helper.ItemHandlerHelpers;
 import ruiseki.okcore.helper.ItemNBTHelpers;
 
 public class VoidUpgradeWrapper extends BasicUpgradeWrapper implements IVoidUpgrade {
@@ -61,31 +62,28 @@ public class VoidUpgradeWrapper extends BasicUpgradeWrapper implements IVoidUpgr
     public ItemStack onInsert(int slot, ItemStack stack, boolean simulate) {
         if (stack == null) return null;
 
-        // Step 0: filter
         if (!canVoid(stack)) {
             return stack;
         }
 
         VoidType type = getVoidType();
 
-        // VOID ALL
         if (type == VoidType.ANY) {
             return simulate ? stack : null;
         }
 
-        // OVERFLOW LOGIC (FIXED)
         if (type == VoidType.OVERFLOW) {
 
             int remaining = stack.stackSize;
 
-            // 1. Try to fill existing stacks
             for (int i = 0; i < storage.getSlots(); i++) {
                 ItemStack existing = storage.getStackInSlot(i);
                 if (existing == null) continue;
 
-                if (!existing.isItemEqual(stack)) continue;
+                if (!ItemHandlerHelpers.canItemStacksStack(existing, stack)) continue;
 
-                int limit = storage.getSlotLimit(i);
+                int limit = storage.getStackHandler()
+                    .getStackLimit(i, existing);
                 int space = limit - existing.stackSize;
 
                 if (space <= 0) continue;
@@ -100,20 +98,17 @@ public class VoidUpgradeWrapper extends BasicUpgradeWrapper implements IVoidUpgr
                 remaining -= toInsert;
 
                 if (remaining <= 0) {
-                    return null; // fully handled
+                    return null;
                 }
             }
 
-            // 2. If ANY matching slot existed → remaining gets voided
             for (int i = 0; i < storage.getSlots(); i++) {
                 ItemStack existing = storage.getStackInSlot(i);
-                if (existing != null && existing.isItemEqual(stack)) {
-                    // we found at least one matching slot earlier → void rest
+                if (existing != null && ItemHandlerHelpers.canItemStacksStack(existing, stack)) {
                     return simulate ? stack : null;
                 }
             }
 
-            // 3. No matching stack → allow normal insertion
             return stack;
         }
 
@@ -124,36 +119,33 @@ public class VoidUpgradeWrapper extends BasicUpgradeWrapper implements IVoidUpgr
     public ItemStack onSet(int slot, @Nullable ItemStack stack) {
         if (stack == null) return null;
 
-        // Step 0: filter
         if (!canVoid(stack)) {
             return stack;
         }
 
         VoidType type = getVoidType();
 
-        // VOID ALL
         if (type == VoidType.ANY) {
             return null;
         }
 
-        // OVERFLOW LOGIC (FIXED)
         if (type == VoidType.OVERFLOW) {
 
             int remaining = stack.stackSize;
             boolean foundMatch = false;
 
-            // 1. Try to fill existing stacks
             for (int i = 0; i < storage.getSlots(); i++) {
                 if (i == slot) continue;
 
                 ItemStack existing = storage.getStackInSlot(i);
                 if (existing == null) continue;
 
-                if (!existing.isItemEqual(stack)) continue;
+                if (!ItemHandlerHelpers.canItemStacksStack(existing, stack)) continue;
 
                 foundMatch = true;
 
-                int limit = storage.getSlotLimit(i);
+                int limit = storage.getStackHandler()
+                    .getStackLimit(i, existing);
                 int space = limit - existing.stackSize;
 
                 if (space <= 0) continue;
@@ -166,7 +158,7 @@ public class VoidUpgradeWrapper extends BasicUpgradeWrapper implements IVoidUpgr
                 remaining -= toInsert;
 
                 if (remaining <= 0) {
-                    return null; // fully distributed
+                    return null;
                 }
             }
 

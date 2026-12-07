@@ -58,7 +58,6 @@ public class ItemTankUpgrade extends ItemUpgrade<TankUpgradeWrapper> {
 
     @Override
     public UpgradeSlotChangeResult canAddUpgradeTo(IStorageWrapper wrapper, ItemStack upgradeStack, int targetSlot) {
-        // Check max 2 tank upgrades
         int[] conflicts = IUpgradeItem.findConflictSlots(wrapper, targetSlot, ItemTankUpgrade.class);
         if (conflicts.length >= MAX_TANK_UPGRADES) {
             return UpgradeSlotChangeResult.failOnlyXAllowed(
@@ -87,14 +86,13 @@ public class ItemTankUpgrade extends ItemUpgrade<TankUpgradeWrapper> {
                 LangHelpers.localize("item.tank_upgrade.name"));
         }
 
-        // Check if stored fluid exceeds capacity with current stack multiplier
         FluidStack storedContents = TankUpgradeWrapper.loadContents(upgradeStack);
         if (storedContents != null && storedContents.amount > 0) {
             double currentMultiplier = wrapper.applyStackLimitModifiers();
-            int capacity = (int) (SLOTS_NEEDED * TankUpgradeWrapper.BASE_CAPACITY_PER_SLOT * currentMultiplier);
+            int capacity = TankUpgradeWrapper.calculateCapacity(currentMultiplier);
             if (storedContents.amount > capacity) {
                 double requiredMultiplier = (double) storedContents.amount
-                    / (SLOTS_NEEDED * TankUpgradeWrapper.BASE_CAPACITY_PER_SLOT);
+                    / ((double) SLOTS_NEEDED * TankUpgradeWrapper.BASE_CAPACITY_PER_SLOT);
                 return UpgradeSlotChangeResult.failUpgradeHigh(
                     new int[0],
                     LangHelpers.localize("item.tank_upgrade.name"),

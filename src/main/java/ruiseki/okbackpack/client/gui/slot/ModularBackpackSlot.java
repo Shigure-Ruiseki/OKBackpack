@@ -4,6 +4,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 
 import ruiseki.okbackpack.api.IStorageWrapper;
+import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okcore.client.mui.gui.component.slot.ModularItemSlot;
 import ruiseki.okcore.helper.ItemHandlerHelpers;
 
@@ -26,7 +27,6 @@ public class ModularBackpackSlot extends ModularItemSlot {
         if (current != null) {
             ItemStack cursor = player.inventory.getItemStack();
             if (cursor != null) {
-                // Different item and oversized stack → block swap
                 if (current.stackSize > current.getMaxStackSize()
                     && !ItemHandlerHelpers.canItemStacksStack(current, cursor)) {
                     return false;
@@ -40,7 +40,6 @@ public class ModularBackpackSlot extends ModularItemSlot {
     public boolean isItemValid(ItemStack stack) {
         ItemStack current = getStack();
         if (current != null && current.stackSize > current.getMaxStackSize()) {
-            // Allow stacking same item, block placing different item
             if (!ItemHandlerHelpers.canItemStacksStack(current, stack)) {
                 return false;
             }
@@ -51,16 +50,12 @@ public class ModularBackpackSlot extends ModularItemSlot {
     @Override
     public int getItemStackLimit(ItemStack stack) {
         double mod = wrapper.applyStackLimitModifiers();
-        double raw = stack.getMaxStackSize() * mod;
-        if (raw >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
-        return (int) Math.ceil(raw);
+        return StackSizeCalculator.calculateStackLimit(stack.getMaxStackSize(), mod);
     }
 
     @Override
     public int getSlotStackLimit() {
         double mod = wrapper.applySlotLimitModifiers();
-        double raw = 64.0 * mod;
-        if (raw >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
-        return (int) Math.ceil(raw);
+        return StackSizeCalculator.calculateStackLimit(64, mod);
     }
 }

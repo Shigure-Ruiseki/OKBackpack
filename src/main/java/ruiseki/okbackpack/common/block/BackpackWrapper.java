@@ -50,6 +50,7 @@ import ruiseki.okbackpack.common.helpers.BackpackEntityHelpers;
 import ruiseki.okbackpack.common.helpers.BackpackItemStackHelpers;
 import ruiseki.okbackpack.common.helpers.BackpackSettingsTemplate;
 import ruiseki.okbackpack.common.helpers.UpgradeFeatureHelper;
+import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okbackpack.common.network.PacketJukeboxPlaybackState;
 import ruiseki.okbackpack.compat.thaumcraft.IUpgradeVisChargeTarget;
 import ruiseki.okcore.datastructure.BlockPos;
@@ -421,49 +422,12 @@ public class BackpackWrapper implements IBackpackWrapper {
         }
 
         Map<Integer, IStackSizeUpgrade> gathered = gatherCapabilityUpgrades(IStackSizeUpgrade.class);
-        if (gathered.isEmpty()) return 1;
-
-        double additiveTotal = 0;
-        double downgradeProduct = 1;
-        boolean hasAdditive = false;
-        for (IStackSizeUpgrade mod : gathered.values()) {
-            if (mod.isDowngrade()) {
-                downgradeProduct *= mod.getMultiplier();
-            } else {
-                additiveTotal += mod.getMultiplier();
-                hasAdditive = true;
-            }
-        }
-
-        double total = (hasAdditive ? additiveTotal : 1) * downgradeProduct;
-
-        return total <= 0 ? 1 : total;
+        return StackSizeCalculator.calculateMultiplier(gathered.values());
     }
 
     @Override
     public double applySlotLimitModifiers() {
-        if (!gatherCapabilityUpgrades(IInfinityUpgrade.class).isEmpty()) {
-            return Integer.MAX_VALUE;
-        }
-
-        Map<Integer, IStackSizeUpgrade> gathered = gatherCapabilityUpgrades(IStackSizeUpgrade.class);
-        if (gathered.isEmpty()) return 1;
-
-        double additiveTotal = 0;
-        double downgradeProduct = 1;
-        boolean hasAdditive = false;
-        for (IStackSizeUpgrade mod : gathered.values()) {
-            if (mod.isDowngrade()) {
-                downgradeProduct *= mod.getMultiplier();
-            } else {
-                additiveTotal += mod.getMultiplier();
-                hasAdditive = true;
-            }
-        }
-
-        double total = (hasAdditive ? additiveTotal : 1) * downgradeProduct;
-
-        return total <= 0 ? 1 : total;
+        return applyStackLimitModifiers();
     }
 
     @Override

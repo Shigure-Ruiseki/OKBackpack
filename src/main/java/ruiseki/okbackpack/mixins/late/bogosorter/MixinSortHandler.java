@@ -106,7 +106,7 @@ public abstract class MixinSortHandler {
             int limit = getSortingLimit(slot, stack);
             if (limit <= 0) continue;
 
-            if (preventSplit(stack)) {
+            if (preventSplit(limit)) {
                 putStack(slot, stack);
                 current = items.pollFirst();
                 continue;
@@ -147,7 +147,7 @@ public abstract class MixinSortHandler {
             if (stack == null || stack.stackSize <= 0) continue;
 
             ItemSortContainer current = new ItemSortContainer(stack, clientSortData.get(slot.getSlotNumber()));
-            if (preventSplit(stack)) {
+            if (preventSplit(getSortingLimit(slot, stack))) {
                 result.add(current);
             } else {
                 ItemSortContainer existing = merged.get(stack);
@@ -181,8 +181,8 @@ public abstract class MixinSortHandler {
     }
 
     @Unique
-    private static boolean preventSplit(ItemStack stack) {
-        return BogoSorterConfig.preventSplit && stack.getMaxStackSize() == 1;
+    private static boolean preventSplit(int limit) {
+        return BogoSorterConfig.preventSplit && limit <= 1;
     }
 
     @Unique
