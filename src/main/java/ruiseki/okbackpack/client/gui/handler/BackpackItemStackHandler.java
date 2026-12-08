@@ -47,11 +47,11 @@ public class BackpackItemStackHandler extends BaseItemStackHandler implements IM
 
     private boolean matchesMemoryStack(int slot, ItemStack stack) {
         ItemStack mem = memorizedSlotStack.get(slot);
-        if (mem == null) return false;
+        if (ItemHelpers.isEmpty(stack) || mem == null) return false;
         if (memorizedSlotRespectNbtList.get(slot)) {
             return stack.isItemEqual(mem) && ItemStack.areItemStackTagsEqual(stack, mem);
         }
-        return ItemHelpers.areItemsEqualIgnoreDurability(stack, mem);
+        return ItemHelpers.areItemsEqual(stack, mem, true);
     }
 
     @Override
