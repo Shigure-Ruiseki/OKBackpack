@@ -173,7 +173,7 @@ public class AdvancedCompactingUpgradeWrapper extends AdvancedUpgradeWrapper imp
 
     @Override
     public boolean tick(EntityPlayer player) {
-        if (player.worldObj.isRemote) return false;
+        if (player == null || player.worldObj == null || player.worldObj.isRemote) return false;
         compactInventory();
         return false;
     }
