@@ -155,11 +155,13 @@ public class TEBackpack extends TileEntityOK
     }
 
     public ItemStack getUpgradeStack(int slot) {
-        return wrapper.getUpgradeHandler().getStackInSlot(slot);
+        return wrapper.getUpgradeHandler()
+            .getStackInSlot(slot);
     }
 
     public int getUpgradeSlotCount() {
-        return wrapper.getUpgradeHandler().getSlots();
+        return wrapper.getUpgradeHandler()
+            .getSlots();
     }
 
     public int getBackpackSlotCount() {
