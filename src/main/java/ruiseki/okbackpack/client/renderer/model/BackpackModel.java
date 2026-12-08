@@ -229,9 +229,8 @@ public class BackpackModel implements BakedModel {
             if (world == null) return null;
             TileEntity tile = world.getTileEntity(worldContext.getX(), worldContext.getY(), worldContext.getZ());
             if (tile instanceof TEBackpack backpack) {
-                var upgrades = backpack.getUpgradeHandler();
-                for (int i = 0; i < upgrades.getSlots(); i++) {
-                    ItemStack stack = upgrades.getStackInSlot(i);
+                for (int i = 0; i < backpack.getUpgradeSlotCount(); i++) {
+                    ItemStack stack = backpack.getUpgradeStack(i);
                     if (stack != null && stack.getItem() instanceof ItemBatteryUpgrade) return stack;
                 }
             }
@@ -258,7 +257,7 @@ public class BackpackModel implements BakedModel {
             if (world != null) {
                 TileEntity tile = world.getTileEntity(worldContext.getX(), worldContext.getY(), worldContext.getZ());
                 if (tile instanceof TEBackpack backpack) {
-                    return backpack.getWrapper().getSlots();
+                    return backpack.getBackpackSlotCount();
                 }
             }
         } else if (context instanceof BakedModelQuadContext.Item itemContext) {
