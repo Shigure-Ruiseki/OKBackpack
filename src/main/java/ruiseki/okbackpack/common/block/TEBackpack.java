@@ -159,6 +159,18 @@ public class TEBackpack extends TileEntityOK
         return wrapper.getUpgradeHandler();
     }
 
+    public ItemStack getUpgradeStack(int slot) {
+        return wrapper.getUpgradeHandler().getStackInSlot(slot);
+    }
+
+    public int getUpgradeSlotCount() {
+        return wrapper.getUpgradeHandler().getSlots();
+    }
+
+    public int getBackpackSlotCount() {
+        return wrapper.backpackSlots;
+    }
+
     public boolean onBlockActivated(World world, EntityPlayer player, ForgeDirection side, float hitX, float hitY,
         float hitZ) {
         if (wrapper.canPlayerAccess(player.getUniqueID())) {
