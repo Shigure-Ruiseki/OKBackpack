@@ -23,7 +23,6 @@ import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.ModelQuadView;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import ruiseki.okbackpack.OKBackpack;
 import ruiseki.okbackpack.Reference;
-import ruiseki.okbackpack.api.BackpackPart;
 import ruiseki.okbackpack.api.tier.BackpackTier;
 import ruiseki.okbackpack.api.tier.TierRegistry;
 import ruiseki.okbackpack.common.block.BlockBackpack;

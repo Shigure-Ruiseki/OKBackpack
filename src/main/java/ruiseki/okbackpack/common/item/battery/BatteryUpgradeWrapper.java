@@ -1,16 +1,13 @@
 package ruiseki.okbackpack.common.item.battery;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
-
 
 import cofh.api.energy.IEnergyContainerItem;
 import ruiseki.okbackpack.api.IStorageWrapper;
