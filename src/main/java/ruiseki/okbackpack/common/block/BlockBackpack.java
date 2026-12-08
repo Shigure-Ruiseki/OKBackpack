@@ -83,6 +83,9 @@ import ruiseki.okcore.item.ItemBlockBauble;
 
 public class BlockBackpack extends BlockTile implements IBlockModelProvider, BlockModelInfo, IBlockColor {
 
+    @SideOnly(Side.CLIENT)
+    private static final BackpackModel BACKPACK_MODEL = new BackpackModel();
+
     @BlockProperty
     public final static DirectionProperty DIRECTION_PROPERTY = DirectionProperty
         .facing(ForgeDirection.NORTH, (world, x, y, z) -> {
@@ -456,7 +459,7 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
 
     @Override
     public BakedModel getModel(BakedModelQuadContext context) {
-        return new BackpackModel();
+        return BACKPACK_MODEL;
     }
 
     @Override
