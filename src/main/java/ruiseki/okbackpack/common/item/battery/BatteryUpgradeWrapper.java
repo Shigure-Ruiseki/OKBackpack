@@ -11,10 +11,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
-import com.gtnewhorizon.gtnhlib.client.model.loading.ResourceLoc;
 
 import cofh.api.energy.IEnergyContainerItem;
-import ruiseki.okbackpack.Reference;
 import ruiseki.okbackpack.api.IStorageWrapper;
 import ruiseki.okbackpack.api.wrapper.IBatteryUpgrade;
 import ruiseki.okbackpack.client.gui.handler.BaseItemStackHandler;
