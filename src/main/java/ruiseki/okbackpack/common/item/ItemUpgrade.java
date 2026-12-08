@@ -35,7 +35,6 @@ public class ItemUpgrade<T extends IUpgradeWrapper> extends ItemBase implements 
 
     @Override
     public void addInformation(ItemStack itemstack, EntityPlayer entityplayer, List<String> list, boolean flag) {
-        list.add(LangHelpers.localize("tooltip.backpack.upgrade_base"));
     }
 
     @SuppressWarnings("unchecked")
