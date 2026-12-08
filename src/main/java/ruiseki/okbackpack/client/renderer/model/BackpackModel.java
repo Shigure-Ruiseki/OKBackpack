@@ -32,12 +32,12 @@ import ruiseki.okbackpack.OKBackpack;
 import ruiseki.okbackpack.Reference;
 import ruiseki.okbackpack.api.BackpackPart;
 import ruiseki.okbackpack.api.tier.BackpackTier;
-import ruiseki.okbackpack.api.tier.TierRegistry;
 import ruiseki.okbackpack.api.IStorageWrapper;
-import ruiseki.okbackpack.common.item.battery.BatteryUpgradeWrapper;
-import ruiseki.okbackpack.common.item.battery.ItemBatteryUpgrade;
+import ruiseki.okbackpack.api.tier.TierRegistry;
 import ruiseki.okbackpack.common.block.BlockBackpack;
 import ruiseki.okbackpack.common.block.TEBackpack;
+import ruiseki.okbackpack.common.item.battery.BatteryUpgradeWrapper;
+import ruiseki.okbackpack.common.item.battery.ItemBatteryUpgrade;
 import ruiseki.okbackpack.mixins.early.gtnhlib.JSONModelAccessor;
 import ruiseki.okcore.datastructure.ThreadsafeCache;
 
@@ -95,7 +95,6 @@ public class BackpackModel implements BakedModel {
         }
 
         Map<BackpackPart, List<ResourceLoc.ModelLoc>> upgradePartModels = getUpgradePartModels(context);
-
 
         renderOrOverridePart(variantsToRender, BackpackPart.BASE, MODEL_BASE, facing, upgradePartModels);
         renderOrOverridePart(variantsToRender, BackpackPart.FRONT_POUCH, MODEL_FRONT, facing, upgradePartModels);
