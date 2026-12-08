@@ -3,18 +3,12 @@ package ruiseki.okbackpack.client.renderer.model;
 import static ruiseki.okbackpack.common.init.TierRegistries.LEATHER;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
-import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.apache.logging.log4j.Level;
-import org.jetbrains.annotations.Nullable;
 
 import com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext;
 import com.gtnewhorizon.gtnhlib.client.model.JSONVariant;
@@ -29,14 +23,9 @@ import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.ModelQuadView;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import ruiseki.okbackpack.OKBackpack;
 import ruiseki.okbackpack.Reference;
-import ruiseki.okbackpack.api.BackpackPart;
 import ruiseki.okbackpack.api.tier.BackpackTier;
 import ruiseki.okbackpack.api.tier.TierRegistry;
-import ruiseki.okbackpack.api.wrapper.IModelUpgrade;
-import ruiseki.okbackpack.common.block.BackpackWrapper;
 import ruiseki.okbackpack.common.block.BlockBackpack;
-import ruiseki.okbackpack.common.block.TEBackpack;
-import ruiseki.okbackpack.common.helpers.BackpackEntityHelpers;
 import ruiseki.okbackpack.mixins.early.gtnhlib.JSONModelAccessor;
 import ruiseki.okcore.datastructure.ThreadsafeCache;
 
@@ -82,28 +71,10 @@ public class BackpackModel implements BakedModel {
                     .getPropertyValue(BlockBackpack.TIER_PROPERTY));
         }
 
-        Map<BackpackPart, List<ResourceLoc.ModelLoc>> upgradePartModels = new EnumMap<>(BackpackPart.class);
-
-        BackpackWrapper wrapper = getWrapperFromContext(context);
-        if (wrapper != null) {
-            Map<Integer, IModelUpgrade> modelUpgrades = wrapper.gatherCapabilityUpgrades(IModelUpgrade.class);
-            if (!modelUpgrades.isEmpty()) {
-                for (IModelUpgrade modelWrapper : modelUpgrades.values()) {
-                    Map<BackpackPart, List<ResourceLoc.ModelLoc>> activeModels = modelWrapper.geModels(context);
-                    if (activeModels != null) {
-                        for (var entry : activeModels.entrySet()) {
-                            upgradePartModels.computeIfAbsent(entry.getKey(), k -> new ArrayList<>())
-                                .addAll(entry.getValue());
-                        }
-                    }
-                }
-            }
-        }
-
-        renderOrOverridePart(variantsToRender, BackpackPart.BASE, MODEL_BASE, facing, upgradePartModels);
-        renderOrOverridePart(variantsToRender, BackpackPart.FRONT_POUCH, MODEL_FRONT, facing, upgradePartModels);
-        renderOrOverridePart(variantsToRender, BackpackPart.LEFT_POUCH, MODEL_LEFT, facing, upgradePartModels);
-        renderOrOverridePart(variantsToRender, BackpackPart.RIGHT_POUCH, MODEL_RIGHT, facing, upgradePartModels);
+        variantsToRender.add(createVariantForPart(MODEL_BASE, facing));
+        variantsToRender.add(createVariantForPart(MODEL_FRONT, facing));
+        variantsToRender.add(createVariantForPart(MODEL_LEFT, facing));
+        variantsToRender.add(createVariantForPart(MODEL_RIGHT, facing));
 
         for (JSONVariant variant : variantsToRender) {
             if (variant != null && variant.model() != null) {
@@ -112,19 +83,6 @@ public class BackpackModel implements BakedModel {
         }
 
         return combinedQuads;
-    }
-
-    private void renderOrOverridePart(List<JSONVariant> variantsToRender, BackpackPart part,
-        ResourceLoc.ModelLoc defaultModel, ForgeDirection facing,
-        Map<BackpackPart, List<ResourceLoc.ModelLoc>> upgradePartModels) {
-        if (upgradePartModels.containsKey(part)) {
-            List<ResourceLoc.ModelLoc> upgradeModels = upgradePartModels.get(part);
-            for (ResourceLoc.ModelLoc modelLoc : upgradeModels) {
-                variantsToRender.add(createVariantForPart(modelLoc, facing));
-            }
-        } else {
-            variantsToRender.add(createVariantForPart(defaultModel, facing));
-        }
     }
 
     private static JSONModel loadAndPrepareJSON(CacheKey key) {
@@ -201,21 +159,4 @@ public class BackpackModel implements BakedModel {
         return null;
     }
 
-    @Nullable
-    public static BackpackWrapper getWrapperFromContext(BakedModelQuadContext context) {
-        if (context instanceof BakedModelQuadContext.Item itemContext) {
-            ItemStack stack = itemContext.getItemStack();
-            return BackpackEntityHelpers.getWrapper(stack);
-        } else if (context instanceof BakedModelQuadContext.World worldContext) {
-            IBlockAccess world = worldContext.getWorld();
-            if (world != null) {
-                TileEntity te = world.getTileEntity(worldContext.getX(), worldContext.getY(), worldContext.getZ());
-                if (te instanceof TEBackpack teBackpack) {
-                    return teBackpack.getWrapper();
-                }
-            }
-        }
-
-        return null;
-    }
 }
