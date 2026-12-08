@@ -83,7 +83,7 @@ import ruiseki.okcore.item.ItemBlockBauble;
 
 public class BlockBackpack extends BlockTile implements IBlockModelProvider, BlockModelInfo, IBlockColor {
 
-        @BlockProperty
+    @BlockProperty
     public final static DirectionProperty DIRECTION_PROPERTY = DirectionProperty
         .facing(ForgeDirection.NORTH, (world, x, y, z) -> {
             TileEntity te = world.getTileEntity(x, y, z);
