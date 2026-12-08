@@ -9,6 +9,7 @@ import ruiseki.okbackpack.api.IStorageWrapper;
 import ruiseki.okbackpack.api.handler.ILockedItemHandler;
 import ruiseki.okbackpack.api.handler.IMemoryItemHandler;
 import ruiseki.okbackpack.common.helpers.BackpackEntityHelpers;
+import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okcore.helper.ItemHandlerHelpers;
 import ruiseki.okcore.helper.ItemHelpers;
 
@@ -56,17 +57,14 @@ public class BackpackItemStackHandler extends BaseItemStackHandler implements IM
     @Override
     public int getStackLimit(int slot, ItemStack stack) {
         double mod = wrapper.applyStackLimitModifiers();
-        double raw = (stack == null ? 64 : stack.getMaxStackSize()) * mod;
-        if (raw >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
-        return (int) Math.ceil(raw);
+        int baseLimit = stack == null ? 64 : stack.getMaxStackSize();
+        return StackSizeCalculator.calculateStackLimit(baseLimit, mod);
     }
 
     @Override
     public int getSlotLimit(int slot) {
         double mod = wrapper.applySlotLimitModifiers();
-        double raw = 64.0 * mod;
-        if (raw >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
-        return (int) Math.ceil(raw);
+        return StackSizeCalculator.calculateStackLimit(64, mod);
     }
 
     @Override
@@ -122,14 +120,13 @@ public class BackpackItemStackHandler extends BaseItemStackHandler implements IM
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
         if (!isVisualSlot(slot)) return null;
-        if (amount == 0) return null;
+        if (amount <= 0) return null;
 
         ItemStack existing = stacks.get(slot);
         if (existing == null) return null;
 
         double stackMod = wrapper.applyStackLimitModifiers();
-        double rawMax = existing.getMaxStackSize() * stackMod;
-        int slotMaxStackSize = rawMax >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.ceil(rawMax);
+        int slotMaxStackSize = StackSizeCalculator.calculateStackLimit(existing.getMaxStackSize(), stackMod);
         int toExtract = Math.min(amount, slotMaxStackSize);
 
         ItemStack extracted;

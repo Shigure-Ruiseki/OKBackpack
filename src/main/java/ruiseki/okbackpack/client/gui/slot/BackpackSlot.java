@@ -427,7 +427,7 @@ public class BackpackSlot extends ItemSlot {
                             acc.getDragSplittingLimit(),
                             itemstack,
                             slotIn.getStack() == null ? 0 : slotIn.getStack().stackSize);
-                        int k = Math.min(itemstack.getMaxStackSize(), slotIn.getSlotStackLimit());
+                        int k = slotIn.getItemStackLimit(itemstack);
 
                         if (itemstack.stackSize > k) {
                             amount = k;

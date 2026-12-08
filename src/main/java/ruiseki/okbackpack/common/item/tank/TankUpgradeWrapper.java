@@ -16,6 +16,7 @@ import ruiseki.okbackpack.api.IStorageWrapper;
 import ruiseki.okbackpack.api.wrapper.ITankUpgrade;
 import ruiseki.okbackpack.client.gui.handler.BaseItemStackHandler;
 import ruiseki.okbackpack.common.item.UpgradeWrapperBase;
+import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okcore.datastructure.BlockPos;
 import ruiseki.okcore.helper.ItemNBTHelpers;
 import ruiseki.okcore.helper.LangHelpers;
@@ -106,10 +107,14 @@ public class TankUpgradeWrapper extends UpgradeWrapperBase implements ITankUpgra
         return contents;
     }
 
+    public static int calculateCapacity(double stackMultiplier) {
+        return StackSizeCalculator
+            .scaleCapacity((long) ItemTankUpgrade.SLOTS_NEEDED * BASE_CAPACITY_PER_SLOT, stackMultiplier, 1);
+    }
+
     @Override
     public int getTankCapacity() {
-        double stackMultiplier = storage.applyStackLimitModifiers();
-        return (int) (ItemTankUpgrade.SLOTS_NEEDED * BASE_CAPACITY_PER_SLOT * stackMultiplier);
+        return calculateCapacity(storage.applyStackLimitModifiers());
     }
 
     @Override
@@ -216,7 +221,7 @@ public class TankUpgradeWrapper extends UpgradeWrapperBase implements ITankUpgra
 
     private int getMaxInOut() {
         double stackMultiplier = storage.applyStackLimitModifiers();
-        return (int) (BASE_MAX_TRANSFER * stackMultiplier);
+        return StackSizeCalculator.scaleCapacity(BASE_MAX_TRANSFER, stackMultiplier, 1);
     }
 
     private void serializeContents() {

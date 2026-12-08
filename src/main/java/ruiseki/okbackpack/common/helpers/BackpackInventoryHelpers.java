@@ -22,6 +22,7 @@ import ruiseki.okbackpack.client.gui.handler.BackpackItemStackHandler;
 import ruiseki.okbackpack.common.block.BackpackWrapper;
 import ruiseki.okbackpack.common.block.BlockBackpack;
 import ruiseki.okbackpack.common.block.TEBackpack;
+import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okbackpack.common.network.PacketBackpackNBT;
 import ruiseki.okcore.helper.ItemHandlerHelpers;
 import ruiseki.okcore.item.capability.wrapper.PlayerMainInvWrapper;
@@ -45,7 +46,6 @@ public class BackpackInventoryHelpers {
             snapshot[i] = stack == null ? null : stack.copy();
         }
 
-        // Phase 1: memory slot
         for (int i = 0; i < wrapper.getSlots(); i++) {
             if (!wrapper.isSlotMemorized(i) || wrapper.isSlotLocked(i)) continue;
 
@@ -55,8 +55,7 @@ public class BackpackInventoryHelpers {
             ItemStack inSlot = snapshot[i];
 
             double stackMod = wrapper.applyStackLimitModifiers();
-            double rawLimit = mem.getMaxStackSize() * stackMod;
-            int limit = rawLimit >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.ceil(rawLimit);
+            int limit = StackSizeCalculator.calculateStackLimit(mem.getMaxStackSize(), stackMod);
             int current = inSlot != null ? inSlot.stackSize : 0;
 
             if (current >= limit) continue;
@@ -95,7 +94,6 @@ public class BackpackInventoryHelpers {
             }
         }
 
-        // Phase 2: merge stack
         for (int i = 0; i < wrapper.getSlots() - 1; i++) {
             if (wrapper.isSlotLocked(i)) continue;
 
@@ -104,8 +102,7 @@ public class BackpackInventoryHelpers {
             if (baseStack == null) continue;
 
             double mergeMod = wrapper.applyStackLimitModifiers();
-            double rawMaxSize = baseStack.getMaxStackSize() * mergeMod;
-            int slotMaxSize = rawMaxSize >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.ceil(rawMaxSize);
+            int slotMaxSize = StackSizeCalculator.calculateStackLimit(baseStack.getMaxStackSize(), mergeMod);
 
             for (int j = i + 1; j < wrapper.getSlots(); j++) {
                 if (isMem != wrapper.isSlotMemorized(j) || wrapper.isSlotLocked(j)) continue;
@@ -127,7 +124,6 @@ public class BackpackInventoryHelpers {
             }
         }
 
-        // Phase 3: collect items
         List<ItemStack> sorted = new ArrayList<>();
         for (int i = 0; i < wrapper.getSlots(); i++) {
             if (!wrapper.isSlotMemorized(i) && !wrapper.isSlotLocked(i)) {
@@ -135,7 +131,6 @@ public class BackpackInventoryHelpers {
             }
         }
 
-        // Phase 4: sort
         sorted.sort((a, b) -> {
             if (a == null || a.stackSize <= 0) {
                 if (b == null || b.stackSize <= 0) return 0;
@@ -172,7 +167,6 @@ public class BackpackInventoryHelpers {
             return 0;
         });
 
-        // Phase 5: rebuild inventory
         int sortedIndex = 0;
         for (int i = 0; i < snapshot.length; i++) {
             ItemStack stack = wrapper.isSlotMemorized(i) || wrapper.isSlotLocked(i) ? snapshot[i]

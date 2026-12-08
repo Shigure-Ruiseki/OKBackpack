@@ -54,7 +54,6 @@ public class ItemBatteryUpgrade extends ItemUpgrade<BatteryUpgradeWrapper> {
 
     @Override
     public UpgradeSlotChangeResult canAddUpgradeTo(IStorageWrapper wrapper, ItemStack upgradeStack, int targetSlot) {
-        // Check single-instance constraint
         int[] conflicts = IUpgradeItem.findConflictSlots(wrapper, targetSlot, ItemBatteryUpgrade.class);
         if (conflicts.length >= 1) {
             return UpgradeSlotChangeResult.failOnlySingleAllowed(
@@ -76,16 +75,15 @@ public class ItemBatteryUpgrade extends ItemUpgrade<BatteryUpgradeWrapper> {
                 LangHelpers.localize("item.battery_upgrade.name"));
         }
 
-        // Check if stored energy exceeds capacity with current stack multiplier
         int storedEnergy = BatteryUpgradeWrapper.getEnergyStoredStatic(upgradeStack);
         if (storedEnergy > 0) {
             double currentMultiplier = wrapper.applyStackLimitModifiers();
             int slots = wrapper.getStackHandler()
                 .getSlots();
-            int capacity = (int) (BatteryUpgradeWrapper.BASE_ENERGY_PER_SLOT * slots * currentMultiplier);
+            int capacity = BatteryUpgradeWrapper.calculateMaxEnergy(slots, currentMultiplier);
             if (storedEnergy > capacity) {
                 double requiredMultiplier = (double) storedEnergy
-                    / (BatteryUpgradeWrapper.BASE_ENERGY_PER_SLOT * slots);
+                    / ((double) BatteryUpgradeWrapper.BASE_ENERGY_PER_SLOT * slots);
                 return UpgradeSlotChangeResult.failUpgradeHigh(
                     new int[0],
                     LangHelpers.localize("item.battery_upgrade.name"),

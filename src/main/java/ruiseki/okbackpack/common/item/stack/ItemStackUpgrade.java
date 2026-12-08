@@ -1,6 +1,5 @@
 package ruiseki.okbackpack.common.item.stack;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +12,9 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import ruiseki.okbackpack.Reference;
@@ -20,15 +22,17 @@ import ruiseki.okbackpack.api.IStorageWrapper;
 import ruiseki.okbackpack.api.upgrade.IUpgradeItem;
 import ruiseki.okbackpack.api.upgrade.UpgradeSlotChangeResult;
 import ruiseki.okbackpack.api.wrapper.IBatteryUpgrade;
+import ruiseki.okbackpack.api.wrapper.IInfinityUpgrade;
 import ruiseki.okbackpack.api.wrapper.IStackSizeUpgrade;
 import ruiseki.okbackpack.api.wrapper.ITankUpgrade;
 import ruiseki.okbackpack.common.item.ItemUpgrade;
 import ruiseki.okbackpack.common.item.battery.BatteryUpgradeWrapper;
-import ruiseki.okbackpack.common.item.tank.ItemTankUpgrade;
 import ruiseki.okbackpack.common.item.tank.TankUpgradeWrapper;
 import ruiseki.okcore.helper.LangHelpers;
 
 public class ItemStackUpgrade extends ItemUpgrade<StackUpgradeWrapper> {
+
+    private static final Logger LOGGER = LogManager.getLogger(Reference.MOD_ID);
 
     public static final int META_UPGRADE_T1 = 0;
     public static final int META_UPGRADE_T2 = 1;
@@ -50,6 +54,11 @@ public class ItemStackUpgrade extends ItemUpgrade<StackUpgradeWrapper> {
 
     @Override
     public UpgradeSlotChangeResult canAddUpgradeTo(IStorageWrapper wrapper, ItemStack upgradeStack, int targetSlot) {
+        UpgradeSlotChangeResult baseResult = super.canAddUpgradeTo(wrapper, upgradeStack, targetSlot);
+        if (!baseResult.isSuccessful()) {
+            return baseResult;
+        }
+
         int[] conflicts = IUpgradeItem.findConflictSlots(wrapper, targetSlot, ItemStackUpgrade.class);
         if (conflicts.length >= 3) {
             return UpgradeSlotChangeResult.failOnlyXAllowed(
@@ -58,10 +67,10 @@ public class ItemStackUpgrade extends ItemUpgrade<StackUpgradeWrapper> {
                 LangHelpers.localize("item.stack_upgrade.name"),
                 wrapper.getInventoryName());
         }
-        if (isDowngrade(upgradeStack)) {
-            return checkCapacityConflict(wrapper, -1, upgradeStack);
+        if (isDowngrade(upgradeStack) || multiplier(upgradeStack) < 1.0) {
+            return checkCapacityConflict(wrapper, targetSlot, upgradeStack);
         }
-        return super.canAddUpgradeTo(wrapper, upgradeStack, targetSlot);
+        return UpgradeSlotChangeResult.success();
     }
 
     @Override
@@ -155,7 +164,12 @@ public class ItemStackUpgrade extends ItemUpgrade<StackUpgradeWrapper> {
     }
 
     public static double divisorFraction(ItemStack stack) {
-        return 1.0 / divisor(stack);
+        int div = divisor(stack);
+        if (div <= 0) {
+            LOGGER.warn("Invalid stack downgrade divisor {}, falling back to 1.0", div);
+            return 1.0;
+        }
+        return 1.0 / div;
     }
 
     public static int divisor(ItemStack stack) {
@@ -167,26 +181,29 @@ public class ItemStackUpgrade extends ItemUpgrade<StackUpgradeWrapper> {
     }
 
     public static UpgradeSlotChangeResult checkCapacityConflict(IStorageWrapper wrapper, int excludeSlot,
-        ItemStack downgradeStack) {
-
-        double additiveTotal = 0;
-        double downgradeProduct = 1;
-        boolean hasAdditive = false;
-        for (Map.Entry<Integer, IStackSizeUpgrade> e : wrapper.gatherCapabilityUpgrades(IStackSizeUpgrade.class)
-            .entrySet()) {
-            if (e.getKey() == excludeSlot) continue;
-            IStackSizeUpgrade mod = e.getValue();
-            if (mod.isDowngrade()) {
-                downgradeProduct *= mod.getMultiplier();
-            } else {
-                additiveTotal += mod.getMultiplier();
-                hasAdditive = true;
-            }
+        ItemStack stackUpgrade) {
+        if (!wrapper.gatherCapabilityUpgrades(IInfinityUpgrade.class)
+            .isEmpty()) {
+            return UpgradeSlotChangeResult.success();
         }
 
-        downgradeProduct *= divisorFraction(downgradeStack);
-        double newRaw = (hasAdditive ? additiveTotal : 1) * downgradeProduct;
-        double effectiveNew = newRaw <= 0 ? 1.0 : newRaw;
+        double extraUpgradeMultiplier = isDowngrade(stackUpgrade) ? 1.0 : multiplier(stackUpgrade);
+        double extraDowngradeDivisor = isDowngrade(stackUpgrade) ? divisor(stackUpgrade) : 1.0;
+        double effectiveNew = StackSizeCalculator.calculateMultiplierWithExtra(
+            wrapper.gatherCapabilityUpgrades(IStackSizeUpgrade.class),
+            excludeSlot,
+            extraUpgradeMultiplier,
+            extraDowngradeDivisor);
+        return checkCapacityConflictForMultiplier(wrapper, effectiveNew, excludeSlot);
+    }
+
+    public static UpgradeSlotChangeResult checkCapacityConflictForMultiplier(IStorageWrapper wrapper,
+        double effectiveNew) {
+        return checkCapacityConflictForMultiplier(wrapper, effectiveNew, -1);
+    }
+
+    public static UpgradeSlotChangeResult checkCapacityConflictForMultiplier(IStorageWrapper wrapper,
+        double effectiveNew, int excludeSlot) {
         String formattedMul = formatMultiplier(effectiveNew);
 
         List<Integer> inventoryConflicts = new ArrayList<>();
@@ -194,8 +211,7 @@ public class ItemStackUpgrade extends ItemUpgrade<StackUpgradeWrapper> {
             ItemStack stack = wrapper.getStackInSlot(i);
             if (stack == null) continue;
 
-            double rawLimit = stack.getMaxStackSize() * effectiveNew;
-            int newLimit = rawLimit >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.max(1, Math.ceil(rawLimit));
+            int newLimit = StackSizeCalculator.calculateStackLimit(stack.getMaxStackSize(), effectiveNew);
             if (stack.stackSize > newLimit) {
                 inventoryConflicts.add(i);
             }
@@ -209,11 +225,13 @@ public class ItemStackUpgrade extends ItemUpgrade<StackUpgradeWrapper> {
                 formattedMul);
         }
 
+        int slots = wrapper.getStackHandler()
+            .getSlots();
         for (Map.Entry<Integer, IBatteryUpgrade> entry : wrapper.gatherCapabilityUpgrades(IBatteryUpgrade.class)
             .entrySet()) {
+            if (entry.getKey() == excludeSlot) continue;
             IBatteryUpgrade battery = entry.getValue();
-            int newMaxEnergy = (int) (BatteryUpgradeWrapper.BASE_ENERGY_PER_SLOT * wrapper.getStackHandler()
-                .getSlots() * effectiveNew);
+            int newMaxEnergy = BatteryUpgradeWrapper.calculateMaxEnergy(slots, effectiveNew);
             if (battery.getEnergyStored() > newMaxEnergy) {
                 return UpgradeSlotChangeResult.failStorageCapacityLow(new int[] { entry.getKey() }, formattedMul);
             }
@@ -221,9 +239,9 @@ public class ItemStackUpgrade extends ItemUpgrade<StackUpgradeWrapper> {
 
         for (Map.Entry<Integer, ITankUpgrade> entry : wrapper.gatherCapabilityUpgrades(ITankUpgrade.class)
             .entrySet()) {
+            if (entry.getKey() == excludeSlot) continue;
             ITankUpgrade tank = entry.getValue();
-            int newMaxFluid = (int) (ItemTankUpgrade.SLOTS_NEEDED * TankUpgradeWrapper.BASE_CAPACITY_PER_SLOT
-                * effectiveNew);
+            int newMaxFluid = TankUpgradeWrapper.calculateCapacity(effectiveNew);
             if (tank.getContents() != null && tank.getContents().amount > newMaxFluid) {
                 return UpgradeSlotChangeResult.failStorageCapacityLow(new int[] { entry.getKey() }, formattedMul);
             }
@@ -233,10 +251,6 @@ public class ItemStackUpgrade extends ItemUpgrade<StackUpgradeWrapper> {
     }
 
     public static String formatMultiplier(double value) {
-        if (value == (long) value) {
-            return String.valueOf((long) value);
-        }
-        return new BigDecimal(value).stripTrailingZeros()
-            .toPlainString();
+        return StackSizeCalculator.formatMultiplier(value);
     }
 }

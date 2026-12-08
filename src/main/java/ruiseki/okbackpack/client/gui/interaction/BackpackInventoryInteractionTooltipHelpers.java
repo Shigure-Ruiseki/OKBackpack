@@ -7,6 +7,7 @@ import net.minecraft.item.ItemStack;
 
 import ruiseki.okbackpack.client.renderer.BackpackContentHandler;
 import ruiseki.okbackpack.common.block.BackpackWrapper;
+import ruiseki.okbackpack.common.item.stack.ItemStackUpgrade;
 import ruiseki.okbackpack.compat.Mods;
 import ruiseki.okcore.helper.LangHelpers;
 
@@ -41,12 +42,13 @@ public final class BackpackInventoryInteractionTooltipHelpers {
                 lines.add("\u00a7e" + LangHelpers.localize("tooltip.backpack.contents.empty"));
             } else {
                 double multiplier = wrapper.applyStackLimitModifiers();
-                if (multiplier > 1 && multiplier != Integer.MAX_VALUE) {
-                    lines.add(
-                        "\u00a7a" + LangHelpers
-                            .localize("tooltip.backpack.contents.stack_multiplier", String.format("%.1f", multiplier)));
-                } else if (multiplier == Integer.MAX_VALUE) {
+                if (multiplier >= Integer.MAX_VALUE) {
                     lines.add("\u00a7a" + LangHelpers.localize("tooltip.backpack.contents.stack_multiplier", "\u221E"));
+                } else if (multiplier != 1.0) {
+                    lines.add(
+                        "\u00a7a" + LangHelpers.localize(
+                            "tooltip.backpack.contents.stack_multiplier",
+                            ItemStackUpgrade.formatMultiplier(multiplier)));
                 }
 
                 if (hasUpgrades) {

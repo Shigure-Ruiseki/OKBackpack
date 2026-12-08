@@ -40,6 +40,7 @@ import ruiseki.okbackpack.api.wrapper.IInfinityUpgrade;
 import ruiseki.okbackpack.api.wrapper.ITankUpgrade;
 import ruiseki.okbackpack.api.wrapper.IVoidUpgrade;
 import ruiseki.okbackpack.client.gui.container.BackpackModularScreen;
+import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okbackpack.compat.thaumcraft.IVisChargeTarget;
 import ruiseki.okcore.helper.ItemHandlerHelpers;
 import ruiseki.okcore.persist.nbt.NBTPersist;
@@ -300,10 +301,7 @@ public class TEBackpack extends TileEntityOK
 
     @Override
     public int getInventoryStackLimit() {
-        double mod = wrapper.applySlotLimitModifiers();
-        double raw = 64.0 * mod;
-        if (raw >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
-        return (int) Math.ceil(raw);
+        return StackSizeCalculator.calculateStackLimit(64, wrapper.applySlotLimitModifiers());
     }
 
     public int getExtendedStackLimit(int slot, ItemStack stack) {

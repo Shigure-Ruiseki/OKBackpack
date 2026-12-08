@@ -413,22 +413,22 @@ public class BackPackContainer extends ModularContainer
 
                                 int stackCount = mouseButton == LEFT_MOUSE ? heldStack.stackSize : 1;
 
-                                // Limit the number of items that can be merged into the slot
                                 int lim = stackLimit(clickedSlot, heldStack);
-                                if (stackCount > lim - slotStack.stackSize) {
-                                    stackCount = lim - slotStack.stackSize;
+                                int space = Math.max(0, lim - slotStack.stackSize);
+                                if (stackCount > space) {
+                                    stackCount = space;
                                 }
 
-                                // Split items from player's hand
-                                heldStack.splitStack(stackCount);
+                                if (stackCount > 0) {
+                                    heldStack.splitStack(stackCount);
 
-                                if (heldStack.stackSize == 0) {
-                                    playerInventory.setItemStack(null);
+                                    if (heldStack.stackSize == 0) {
+                                        playerInventory.setItemStack(null);
+                                    }
+
+                                    slotStack.stackSize += stackCount;
+                                    clickedSlot.putStack(slotStack);
                                 }
-
-                                // Merge into the slot stack
-                                slotStack.stackSize += stackCount;
-                                clickedSlot.putStack(slotStack);
 
                             } else if (heldStack.stackSize <= stackLimit(clickedSlot, heldStack)) {
                                 if (clickedSlot instanceof ModularUpgradeSlot mus) {
@@ -452,8 +452,7 @@ public class BackPackContainer extends ModularContainer
 
                                 int stackCount = slotStack.stackSize;
 
-                                // Merge slot stack into held stack if possible
-                                if (stackCount > 0 && stackCount + heldStack.stackSize <= heldStack.getMaxStackSize()) {
+                                if (stackCount > 0 && stackCount <= heldStack.getMaxStackSize() - heldStack.stackSize) {
                                     heldStack.stackSize += stackCount;
                                     slotStack = clickedSlot.decrStackSize(stackCount);
 
@@ -472,7 +471,7 @@ public class BackPackContainer extends ModularContainer
                 }
             }
 
-            detectAndSendChanges(); // Update inventory on client
+            detectAndSendChanges();
             return returnable;
         } else if (clickTypeIn == ClickType.PICKUP_ALL) {
 
@@ -847,24 +846,19 @@ public class BackPackContainer extends ModularContainer
             }
         }
 
-        // merge stack
         if (fromStack.stackSize > 0 && !fromSlot.isPhantom()
             && toStack != null
             && ItemHandlerHelpers.canItemStacksStack(fromStack, toStack)) {
 
-            int j = toStack.stackSize + fromStack.stackSize;
+            int space = Math.max(0, limit - toStack.stackSize);
+            int move = Math.min(fromStack.stackSize, space);
 
-            if (j <= limit) {
-                fromStack.stackSize = 0;
-                toStack.stackSize = j;
-            } else {
-
-                fromStack.stackSize -= limit - toStack.stackSize;
-                toStack.stackSize = limit;
+            if (move > 0) {
+                fromStack.stackSize -= move;
+                toStack.stackSize += move;
+                toSlot.putStack(toStack);
+                toSlot.onSlotChanged();
             }
-
-            toSlot.putStack(toStack);
-            toSlot.onSlotChanged();
         }
 
         // empty slot

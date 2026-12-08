@@ -23,6 +23,7 @@ import ruiseki.okbackpack.api.wrapper.IBatteryUpgrade;
 import ruiseki.okbackpack.api.wrapper.IModelUpgrade;
 import ruiseki.okbackpack.client.gui.handler.BaseItemStackHandler;
 import ruiseki.okbackpack.common.item.UpgradeWrapperBase;
+import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okcore.datastructure.BlockPos;
 import ruiseki.okcore.helper.ItemNBTHelpers;
 import ruiseki.okcore.helper.LangHelpers;
@@ -118,11 +119,14 @@ public class BatteryUpgradeWrapper extends UpgradeWrapperBase implements IBatter
         return energyStored;
     }
 
+    public static int calculateMaxEnergy(int slots, double stackMultiplier) {
+        if (slots <= 0) return 0;
+        return StackSizeCalculator.scaleCapacity((long) BASE_ENERGY_PER_SLOT * slots, stackMultiplier, 1);
+    }
+
     @Override
     public int getMaxEnergyStored() {
-        int slots = storage.getSlots();
-        double stackMultiplier = storage.applyStackLimitModifiers();
-        return (int) (BASE_ENERGY_PER_SLOT * slots * stackMultiplier);
+        return calculateMaxEnergy(storage.getSlots(), storage.applyStackLimitModifiers());
     }
 
     @Override
@@ -171,7 +175,6 @@ public class BatteryUpgradeWrapper extends UpgradeWrapperBase implements IBatter
     public boolean doTick() {
         boolean dirty = false;
 
-        // Input slot: extract energy from item → battery
         if (energyStored < getMaxEnergyStored()) {
             ItemStack inputStack = batteryInventory.getStackInSlot(INPUT_SLOT);
             if (inputStack != null && inputStack.getItem() instanceof IEnergyContainerItem energyItem) {
@@ -179,7 +182,6 @@ public class BatteryUpgradeWrapper extends UpgradeWrapperBase implements IBatter
             }
         }
 
-        // Output slot: transfer energy from battery → item
         if (energyStored > 0) {
             ItemStack outputStack = batteryInventory.getStackInSlot(OUTPUT_SLOT);
             if (outputStack != null && outputStack.getItem() instanceof IEnergyContainerItem energyItem) {
@@ -226,8 +228,9 @@ public class BatteryUpgradeWrapper extends UpgradeWrapperBase implements IBatter
 
     public int getMaxTransferInternal() {
         int slots = storage.getSlots();
+        if (slots <= 0) return 0;
         double stackMultiplier = storage.applyStackLimitModifiers();
-        return (int) (BASE_MAX_TRANSFER * (slots / 9.0) * stackMultiplier);
+        return StackSizeCalculator.scaleRatioCapacity((long) BASE_MAX_TRANSFER * slots, 9L, stackMultiplier, 1);
     }
 
     public void serializeEnergyStored() {

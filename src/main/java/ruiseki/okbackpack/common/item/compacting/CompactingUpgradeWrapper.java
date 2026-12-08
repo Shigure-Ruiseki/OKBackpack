@@ -145,7 +145,7 @@ public class CompactingUpgradeWrapper extends BasicUpgradeWrapper implements ICo
             if (existing == null) continue;
             if (!ItemHandlerHelpers.canItemStacksStack(existing, remaining)) continue;
 
-            int limit = invHandler.getSlotLimit(i);
+            int limit = invHandler.getStackLimit(i, remaining);
             int space = limit - existing.stackSize;
             if (space <= 0) continue;
 
@@ -161,7 +161,7 @@ public class CompactingUpgradeWrapper extends BasicUpgradeWrapper implements ICo
             ItemStack existing = invHandler.getStackInSlot(i);
             if (existing != null) continue;
 
-            int limit = invHandler.getSlotLimit(i);
+            int limit = invHandler.getStackLimit(i, remaining);
             int toInsert = Math.min(limit, remaining.stackSize);
 
             ItemStack placed = remaining.copy();

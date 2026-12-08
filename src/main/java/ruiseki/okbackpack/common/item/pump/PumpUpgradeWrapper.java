@@ -27,6 +27,7 @@ import ruiseki.okbackpack.api.IStorageWrapper;
 import ruiseki.okbackpack.api.wrapper.IPumpUpgrade;
 import ruiseki.okbackpack.api.wrapper.ITankUpgrade;
 import ruiseki.okbackpack.common.item.UpgradeWrapperBase;
+import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okcore.datastructure.BlockPos;
 import ruiseki.okcore.helper.ItemNBTHelpers;
 
@@ -149,7 +150,7 @@ public class PumpUpgradeWrapper extends UpgradeWrapperBase implements IPumpUpgra
 
     protected int getMaxInOut() {
         double multiplier = storage.applyStackLimitModifiers();
-        return Math.max(BASE_MAX_TRANSFER, (int) (BASE_MAX_TRANSFER * multiplier));
+        return StackSizeCalculator.scaleCapacity(BASE_MAX_TRANSFER, multiplier, BASE_MAX_TRANSFER);
     }
 
     @Override
@@ -306,10 +307,6 @@ public class PumpUpgradeWrapper extends UpgradeWrapperBase implements IPumpUpgra
         return false;
     }
 
-    /**
-     * Handles the player's main-hand (slot 0) or off-hand-equivalent (slot 1, currently main hand again
-     * because vanilla 1.7.10 has no off-hand). Defensive code remains symmetrical with SC behavior.
-     */
     private boolean handleHand(ITankUpgrade tank, EntityPlayer player, int handIdx) {
         ItemStack inHand = handIdx == 0 ? player.getHeldItem() : null;
         if (inHand == null || inHand.stackSize <= 0) return false;
@@ -338,7 +335,7 @@ public class PumpUpgradeWrapper extends UpgradeWrapperBase implements IPumpUpgra
         if (contained == null || contained.amount <= 0) return false;
         if (!passesFluidFilter(contained)) return false;
         int simFill = tank.fill(contained, false);
-        if (simFill < contained.amount) return false; // need to drain whole container
+        if (simFill < contained.amount) return false;
         ItemStack emptied = FluidContainerRegistry.drainFluidContainer(handStack);
         if (emptied == null) return false;
         tank.fill(contained, true);
