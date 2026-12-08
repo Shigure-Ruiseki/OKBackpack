@@ -40,7 +40,6 @@ import ruiseki.okbackpack.api.wrapper.IInfinityUpgrade;
 import ruiseki.okbackpack.api.wrapper.ITankUpgrade;
 import ruiseki.okbackpack.api.wrapper.IVoidUpgrade;
 import ruiseki.okbackpack.client.gui.container.BackpackModularScreen;
-import ruiseki.okbackpack.client.gui.handler.UpgradeItemStackHandler;
 import ruiseki.okbackpack.common.item.stack.StackSizeCalculator;
 import ruiseki.okbackpack.compat.thaumcraft.IVisChargeTarget;
 import ruiseki.okcore.helper.ItemHandlerHelpers;
@@ -153,10 +152,6 @@ public class TEBackpack extends TileEntityOK
 
     public BackpackWrapper getWrapper() {
         return wrapper;
-    }
-
-    public UpgradeItemStackHandler getUpgradeHandler() {
-        return wrapper.getUpgradeHandler();
     }
 
     public ItemStack getUpgradeStack(int slot) {
