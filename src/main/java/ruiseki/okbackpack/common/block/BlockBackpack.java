@@ -84,7 +84,7 @@ import ruiseki.okcore.item.ItemBlockBauble;
 public class BlockBackpack extends BlockTile implements IBlockModelProvider, BlockModelInfo, IBlockColor {
 
     @SideOnly(Side.CLIENT)
-    private static final BackpackModel BACKPACK_MODEL = new BackpackModel();
+    private final BackpackModel BACKPACK_MODEL = new BackpackModel();
 
     @BlockProperty
     public final static DirectionProperty DIRECTION_PROPERTY = DirectionProperty
