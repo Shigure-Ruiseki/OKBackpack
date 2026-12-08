@@ -8,13 +8,14 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.apache.logging.log4j.Level;
-import org.jetbrains.annotations.Nullable;
 
 import com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext;
 import com.gtnewhorizon.gtnhlib.client.model.JSONVariant;
@@ -32,11 +33,11 @@ import ruiseki.okbackpack.Reference;
 import ruiseki.okbackpack.api.BackpackPart;
 import ruiseki.okbackpack.api.tier.BackpackTier;
 import ruiseki.okbackpack.api.tier.TierRegistry;
-import ruiseki.okbackpack.api.wrapper.IModelUpgrade;
-import ruiseki.okbackpack.common.block.BackpackWrapper;
+import ruiseki.okbackpack.api.IStorageWrapper;
+import ruiseki.okbackpack.common.item.battery.BatteryUpgradeWrapper;
+import ruiseki.okbackpack.common.item.battery.ItemBatteryUpgrade;
 import ruiseki.okbackpack.common.block.BlockBackpack;
 import ruiseki.okbackpack.common.block.TEBackpack;
-import ruiseki.okbackpack.common.helpers.BackpackEntityHelpers;
 import ruiseki.okbackpack.mixins.early.gtnhlib.JSONModelAccessor;
 import ruiseki.okcore.datastructure.ThreadsafeCache;
 
@@ -54,6 +55,17 @@ public class BackpackModel implements BakedModel {
     private static final ResourceLoc.ModelLoc MODEL_RIGHT = new ResourceLoc.ModelLoc(
         Reference.MOD_ID,
         "block/part/backpack_right_pouch");
+
+    private static final ResourceLoc.ModelLoc MODEL_BATTERY_BASE = new ResourceLoc.ModelLoc(
+        Reference.MOD_ID, "block/part/battery/backpack_battery");
+    private static final ResourceLoc.ModelLoc MODEL_CHARGE_25 = new ResourceLoc.ModelLoc(
+        Reference.MOD_ID, "block/part/battery/backpack_battery_charge_25");
+    private static final ResourceLoc.ModelLoc MODEL_CHARGE_50 = new ResourceLoc.ModelLoc(
+        Reference.MOD_ID, "block/part/battery/backpack_battery_charge_50");
+    private static final ResourceLoc.ModelLoc MODEL_CHARGE_75 = new ResourceLoc.ModelLoc(
+        Reference.MOD_ID, "block/part/battery/backpack_battery_charge_75");
+    private static final ResourceLoc.ModelLoc MODEL_CHARGE_100 = new ResourceLoc.ModelLoc(
+        Reference.MOD_ID, "block/part/battery/backpack_battery_charge_100");
 
     private record CacheKey(ResourceLoc.ModelLoc modelLoc, String tierId) {}
 
@@ -82,23 +94,8 @@ public class BackpackModel implements BakedModel {
                     .getPropertyValue(BlockBackpack.TIER_PROPERTY));
         }
 
-        Map<BackpackPart, List<ResourceLoc.ModelLoc>> upgradePartModels = new EnumMap<>(BackpackPart.class);
+        Map<BackpackPart, List<ResourceLoc.ModelLoc>> upgradePartModels = getUpgradePartModels(context);
 
-        BackpackWrapper wrapper = getWrapperFromContext(context);
-        if (wrapper != null) {
-            Map<Integer, IModelUpgrade> modelUpgrades = wrapper.gatherCapabilityUpgrades(IModelUpgrade.class);
-            if (!modelUpgrades.isEmpty()) {
-                for (IModelUpgrade modelWrapper : modelUpgrades.values()) {
-                    Map<BackpackPart, List<ResourceLoc.ModelLoc>> activeModels = modelWrapper.geModels(context);
-                    if (activeModels != null) {
-                        for (var entry : activeModels.entrySet()) {
-                            upgradePartModels.computeIfAbsent(entry.getKey(), k -> new ArrayList<>())
-                                .addAll(entry.getValue());
-                        }
-                    }
-                }
-            }
-        }
 
         renderOrOverridePart(variantsToRender, BackpackPart.BASE, MODEL_BASE, facing, upgradePartModels);
         renderOrOverridePart(variantsToRender, BackpackPart.FRONT_POUCH, MODEL_FRONT, facing, upgradePartModels);
@@ -201,21 +198,77 @@ public class BackpackModel implements BakedModel {
         return null;
     }
 
-    @Nullable
-    public static BackpackWrapper getWrapperFromContext(BakedModelQuadContext context) {
-        if (context instanceof BakedModelQuadContext.Item itemContext) {
-            ItemStack stack = itemContext.getItemStack();
-            return BackpackEntityHelpers.getWrapper(stack);
-        } else if (context instanceof BakedModelQuadContext.World worldContext) {
+    private Map<BackpackPart, List<ResourceLoc.ModelLoc>> getUpgradePartModels(BakedModelQuadContext context) {
+        ItemStack batteryStack = getBatteryUpgradeStack(context);
+        if (batteryStack == null) return Map.of();
+
+        int energyStored = BatteryUpgradeWrapper.getEnergyStoredStatic(batteryStack);
+        int backpackSlots = getBackpackSlotCount(context);
+        int maxEnergy = BatteryUpgradeWrapper.calculateMaxEnergy(backpackSlots, 1.0D);
+        float chargeRatio = maxEnergy > 0 ? (float) energyStored / maxEnergy : 0.0F;
+
+        ResourceLoc.ModelLoc chargeModel;
+        if (chargeRatio >= 0.95F) chargeModel = MODEL_CHARGE_100;
+        else if (chargeRatio >= 0.70F) chargeModel = MODEL_CHARGE_75;
+        else if (chargeRatio >= 0.45F) chargeModel = MODEL_CHARGE_50;
+        else if (chargeRatio >= 0.15F) chargeModel = MODEL_CHARGE_25;
+        else chargeModel = null;
+
+        List<ResourceLoc.ModelLoc> models = new ArrayList<>();
+        models.add(MODEL_BATTERY_BASE);
+        if (chargeModel != null) models.add(chargeModel);
+
+        Map<BackpackPart, List<ResourceLoc.ModelLoc>> result = new EnumMap<>(BackpackPart.class);
+        result.put(BackpackPart.FRONT_POUCH, models);
+        return result;
+    }
+
+    private ItemStack getBatteryUpgradeStack(BakedModelQuadContext context) {
+        if (context instanceof BakedModelQuadContext.World worldContext) {
             IBlockAccess world = worldContext.getWorld();
-            if (world != null) {
-                TileEntity te = world.getTileEntity(worldContext.getX(), worldContext.getY(), worldContext.getZ());
-                if (te instanceof TEBackpack teBackpack) {
-                    return teBackpack.getWrapper();
+            if (world == null) return null;
+            TileEntity tile = world.getTileEntity(worldContext.getX(), worldContext.getY(), worldContext.getZ());
+            if (tile instanceof TEBackpack backpack) {
+                var upgrades = backpack.getUpgradeHandler();
+                for (int i = 0; i < upgrades.getSlots(); i++) {
+                    ItemStack stack = upgrades.getStackInSlot(i);
+                    if (stack != null && stack.getItem() instanceof ItemBatteryUpgrade) return stack;
                 }
             }
-        }
+        } else if (context instanceof BakedModelQuadContext.Item itemContext) {
+            ItemStack backpackStack = itemContext.getItemStack();
+            NBTTagCompound root = backpackStack == null ? null : backpackStack.getTagCompound();
+            if (root == null || !root.hasKey(IStorageWrapper.BACKPACK_NBT, 10)) return null;
 
+            NBTTagCompound backpackTag = root.getCompoundTag(IStorageWrapper.BACKPACK_NBT);
+            if (!backpackTag.hasKey(IStorageWrapper.UPGRADE_INV, 10)) return null;
+
+            NBTTagList items = backpackTag.getCompoundTag(IStorageWrapper.UPGRADE_INV).getTagList("Items", 10);
+            for (int i = 0; i < items.tagCount(); i++) {
+                ItemStack upgrade = ItemStack.loadItemStackFromNBT(items.getCompoundTagAt(i));
+                if (upgrade != null && upgrade.getItem() instanceof ItemBatteryUpgrade) return upgrade;
+            }
+        }
         return null;
+    }
+
+    private int getBackpackSlotCount(BakedModelQuadContext context) {
+        if (context instanceof BakedModelQuadContext.World worldContext) {
+            IBlockAccess world = worldContext.getWorld();
+            if (world != null) {
+                TileEntity tile = world.getTileEntity(worldContext.getX(), worldContext.getY(), worldContext.getZ());
+                if (tile instanceof TEBackpack backpack) {
+                    return backpack.getWrapper().getSlots();
+                }
+            }
+        } else if (context instanceof BakedModelQuadContext.Item itemContext) {
+            ItemStack stack = itemContext.getItemStack();
+            NBTTagCompound root = stack == null ? null : stack.getTagCompound();
+            if (root != null && root.hasKey(IStorageWrapper.BACKPACK_NBT, 10)) {
+                return root.getCompoundTag(IStorageWrapper.BACKPACK_NBT)
+                    .getInteger(IStorageWrapper.BACKPACK_SLOTS);
+            }
+        }
+        return 0;
     }
 }
