@@ -1,0 +1,148 @@
+[[configurations]]
+id = "user:0-build-and-test"
+name = "0. Build and Test"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["build"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:1-run-client"
+name = "1. Run Client"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runClient"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:1a-run-client-java-17"
+name = "1a. Run Client (Java 17)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runClient17"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:1b-run-client-java-17-hotswap"
+name = "1b. Run Client (Java 17, Hotswap)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runClient17"]
+env = { HOTSWAP = "true" }
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:1c-run-client-java-21"
+name = "1c. Run Client (Java 21)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runClient21"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:1d-run-client-java-21-hotswap"
+name = "1d. Run Client (Java 21, Hotswap)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runClient21"]
+env = { HOTSWAP = "true" }
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:1e-run-client-java-25"
+name = "1e. Run Client (Java 25)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runClient25"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:1f-run-client-java-25-hotswap"
+name = "1f. Run Client (Java 25, Hotswap)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runClient25"]
+env = { HOTSWAP = "true" }
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:2-run-server"
+name = "2. Run Server"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runServer"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:2a-run-server-java-17"
+name = "2a. Run Server (Java 17)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runServer17"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:2b-run-server-java-17-hotswap"
+name = "2b. Run Server (Java 17, Hotswap)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runServer17"]
+env = { HOTSWAP = "true" }
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:2c-run-server-java-21"
+name = "2c. Run Server (Java 21)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runServer21"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:2d-run-server-java-21-hotswap"
+name = "2d. Run Server (Java 21, Hotswap)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runServer21"]
+env = { HOTSWAP = "true" }
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:2e-run-server-java-25"
+name = "2e. Run Server (Java 25)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runServer25"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:2f-run-server-java-25-hotswap"
+name = "2f. Run Server (Java 25, Hotswap)"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runServer25"]
+env = { HOTSWAP = "true" }
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:3-run-obfuscated-client"
+name = "3. Run Obfuscated Client"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runObfClient"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:4-run-obfuscated-server"
+name = "4. Run Obfuscated Server"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["runObfServer"]
+debug-adapter = "java-debug"
+
+[[configurations]]
+id = "user:5-apply-spotless"
+name = "5. Apply spotless"
+kind = "gradle"
+command = "gradlew.bat"
+args = ["spotlessApply"]

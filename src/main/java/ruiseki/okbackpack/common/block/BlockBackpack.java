@@ -70,47 +70,32 @@ import ruiseki.okbackpack.client.renderer.model.BackpackModel;
 import ruiseki.okbackpack.client.renderer.player.IArmorRender;
 import ruiseki.okbackpack.client.renderer.player.IBaubleRender;
 import ruiseki.okbackpack.client.renderer.player.PlayerRenderContext;
-import ruiseki.okbackpack.common.block.property.TierProperty;
 import ruiseki.okbackpack.common.entity.EntityBackpack;
 import ruiseki.okbackpack.common.helpers.InventoryInteractionHelpers;
 import ruiseki.okbackpack.compat.Mods;
 import ruiseki.okcore.block.BlockTile;
-import ruiseki.okcore.block.property.BlockProperty;
-import ruiseki.okcore.block.property.DirectionProperty;
+import ruiseki.okcore.block.state.BlockStateContainer;
+import ruiseki.okcore.block.state.property.listed.DirectionProperty;
+import ruiseki.okcore.helper.BlockStateHelpers;
 import ruiseki.okcore.helper.ItemNBTHelpers;
 import ruiseki.okcore.helper.LangHelpers;
 import ruiseki.okcore.item.ItemBlockBauble;
 
 public class BlockBackpack extends BlockTile implements IBlockModelProvider, BlockModelInfo, IBlockColor {
 
-    @BlockProperty
-    public final static DirectionProperty DIRECTION_PROPERTY = DirectionProperty
-        .facing(ForgeDirection.NORTH, (world, x, y, z) -> {
-            TileEntity te = world.getTileEntity(x, y, z);
-            if (te instanceof TEBackpack tile) {
-                return tile.getFacing();
-            }
-            return ForgeDirection.NORTH;
-        }, (world, x, y, z, value) -> {
-            TileEntity te = world.getTileEntity(x, y, z);
-            if (te instanceof TEBackpack tile) {
-                tile.setFacing(value);
-            }
-        });
+    public static final DirectionProperty DIRECTION_PROPERTY = DirectionProperty.create();
 
-    @BlockProperty
-    public final static TierProperty TIER_PROPERTY = TierProperty.tier(LEATHER, (world, x, y, z) -> {
-        Block block = world.getBlock(x, y, z);
-        if (block instanceof BlockBackpack backpack) {
-            return backpack.getTierId();
-        }
-        return LEATHER;
-    }, (world, x, y, z, value) -> {});
+    @Override
+    public void createBlockStateDefinition(BlockStateContainer.Builder builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(DIRECTION_PROPERTY);
+    }
 
     private final String tierId;
 
     public BlockBackpack(String tierId) {
         super(Material.cloth, TEBackpack.class);
+        registerDefaultState(getDefaultState().withProperty(DIRECTION_PROPERTY, ForgeDirection.NORTH));
         this.tierId = tierId;
         setStepSound(soundTypeCloth);
         setHardness(1f);
@@ -267,8 +252,10 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TEBackpack backpack) {
             backpack.loadFromItemStack(itemIn);
-            backpack.setFacing(facing);
             if (!world.isRemote) {
+                BlockStateHelpers.setBlockState(
+                    world, x, y, z,
+                    BlockStateHelpers.getBlockState(world, x, y, z).withProperty(DIRECTION_PROPERTY, facing));
                 backpack.getWrapper()
                     .forceStopAllJukeboxes(world, x + 0.5f, y + 0.5f, z + 0.5f);
             }

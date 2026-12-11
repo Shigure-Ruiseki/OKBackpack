@@ -54,9 +54,6 @@ public class TEBackpack extends TileEntityOK
 
     private int[] allSlots;
 
-    @NBTPersist
-    private ForgeDirection facing = ForgeDirection.NORTH;
-
     @NBTPersist(BackpackWrapper.BACKPACK_NBT)
     private BackpackWrapper wrapper;
 
@@ -198,16 +195,6 @@ public class TEBackpack extends TileEntityOK
     @Override
     public ModularPanel buildUI(SidedPosGuiData data, PanelSyncManager syncManager, UISettings settings) {
         return new BackpackGuiHolder.TileEntityGuiHolder(wrapper).buildUI(data, syncManager, settings);
-    }
-
-    public ForgeDirection getFacing() {
-        return facing;
-    }
-
-    public void setFacing(ForgeDirection facing) {
-        this.facing = facing;
-        markDirty();
-        onSendUpdate();
     }
 
     @Override

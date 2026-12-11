@@ -27,7 +27,9 @@ import ruiseki.okbackpack.api.tier.BackpackTier;
 import ruiseki.okbackpack.api.tier.TierRegistry;
 import ruiseki.okbackpack.common.block.BlockBackpack;
 import ruiseki.okbackpack.mixins.early.gtnhlib.JSONModelAccessor;
+import ruiseki.okcore.block.state.IBlockState;
 import ruiseki.okcore.datastructure.ThreadsafeCache;
+import ruiseki.okcore.helper.BlockStateHelpers;
 
 public class BackpackModel implements BakedModel {
 
@@ -61,14 +63,10 @@ public class BackpackModel implements BakedModel {
 
         ForgeDirection facing = ForgeDirection.SOUTH;
         BackpackTier tier = TierRegistry.getTier(LEATHER);
-        if (context.getBlockState() != null) {
-            facing = context.getBlockState()
-                .getPropertyValue(BlockBackpack.DIRECTION_PROPERTY);
-            // The block state carries the tier id, which is resolved here so the lookup happens after the tiers
-            // have been registered.
-            tier = TierRegistry.getTier(
-                context.getBlockState()
-                    .getPropertyValue(BlockBackpack.TIER_PROPERTY));
+        IBlockState state = BlockStateHelpers.getBlockState(context);
+        if (state != null && state.getBlock() instanceof BlockBackpack backpack) {
+            facing = state.getValue(BlockBackpack.DIRECTION_PROPERTY);
+            tier = TierRegistry.getTier(backpack.getTierId());
         }
 
         variantsToRender.add(createVariantForPart(MODEL_BASE, facing));

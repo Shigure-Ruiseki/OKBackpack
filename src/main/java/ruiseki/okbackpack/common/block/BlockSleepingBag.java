@@ -27,6 +27,7 @@ import ruiseki.okbackpack.OKBackpack;
 import ruiseki.okbackpack.Reference;
 import ruiseki.okbackpack.common.entity.properties.BackpackProperty;
 import ruiseki.okcore.block.BlockBase;
+import ruiseki.okcore.helper.BlockStateHelpers;
 
 public class BlockSleepingBag extends BlockBase {
 
@@ -324,8 +325,8 @@ public class BlockSleepingBag extends BlockBase {
         int switchBy = -1;
         if (isTile) {
             TEBackpack te = (TEBackpack) world.getTileEntity(cX, cY, cZ);
-            if (!te.isSleepingBagDeployed()) switchBy = te.getFacing()
-                .ordinal() & 3;
+            if (!te.isSleepingBagDeployed()) switchBy = BlockStateHelpers.getBlockState(world, cX, cY, cZ)
+                .getValue(BlockBackpack.DIRECTION_PROPERTY).ordinal() & 3;
         } else {
             int playerDirection = MathHelper.floor_double((double) ((player.rotationYaw * 4F) / 360F) + 0.5D) & 3;
             int[] tileSequence = { 2, 0, 3, 1 };
