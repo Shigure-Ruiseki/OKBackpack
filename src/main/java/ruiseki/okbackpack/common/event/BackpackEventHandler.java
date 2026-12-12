@@ -46,6 +46,7 @@ import com.github.bsideup.jabel.Desugar;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.common.registry.GameData;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import ruiseki.okbackpack.api.tier.BackpackTier;
@@ -66,6 +67,7 @@ import ruiseki.okbackpack.common.item.travelers.lapis.LapisUpgradeWrapper;
 import ruiseki.okbackpack.common.item.travelers.quiver.QuiverUpgradeWrapper;
 import ruiseki.okbackpack.common.item.travelers.rainbow.RainbowUpgradeWrapper;
 import ruiseki.okbackpack.common.item.travelers.slime.SlimeUpgradeWrapper;
+import ruiseki.okcore.item.IItemModelInfo;
 
 public class BackpackEventHandler {
 
@@ -83,6 +85,20 @@ public class BackpackEventHandler {
     @SideOnly(Side.CLIENT)
     public void onTextureStitch(TextureStitchEvent.Pre event) {
         if (event.map.getTextureType() == 0) {
+            for (Object key : GameData.getItemRegistry()
+                .getKeys()) {
+                if (key instanceof String name && name.startsWith("okbackpack:")
+                    && GameData.getItemRegistry()
+                        .getObject(key) instanceof IItemModelInfo
+                    && !name.endsWith(":stack_upgrade")) {
+                    event.map.registerIcon("okbackpack:items/" + name.substring(name.indexOf(':') + 1));
+                }
+            }
+            for (String texture : new String[] { "stack_upgrade_tier_1", "stack_upgrade_tier_2", "stack_upgrade_tier_3",
+                "stack_upgrade_tier_4", "stack_upgrade_tier_omega", "stack_upgrade_starter_tier",
+                "stack_downgrade_tier_1", "stack_downgrade_tier_2", "stack_downgrade_tier_3" }) {
+                event.map.registerIcon("okbackpack:items/" + texture);
+            }
             for (BackpackTier tier : TierRegistry.getAllTiers()) {
                 var clipLocation = tier.getClipTexturePath();
                 event.map.registerIcon(clipLocation.toString());

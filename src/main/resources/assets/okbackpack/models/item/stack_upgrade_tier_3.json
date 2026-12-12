@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "okbackpack:items/stack_upgrade_tier_3"
+  }
+}

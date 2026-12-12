@@ -125,10 +125,10 @@ public class BackpackModel implements BakedModel {
 
     private JSONVariant createVariantForPart(ResourceLoc.ModelLoc modelLoc, ForgeDirection facing) {
         int angleY = switch (facing) {
-            case SOUTH -> 0;
-            case EAST -> 270;
-            case NORTH -> 180;
-            case WEST -> 90;
+            case NORTH -> 0;
+            case EAST -> 90;
+            case SOUTH -> 180;
+            case WEST -> 270;
             default -> 0;
         };
         return new JSONVariant(modelLoc, 0, angleY, false);

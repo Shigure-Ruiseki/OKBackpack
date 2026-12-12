@@ -1,0 +1,73 @@
+{
+  "type": "minecraft:range_dispatch",
+  "property": "okbackpack:metadata",
+  "fallback": {
+    "type": "minecraft:model",
+    "model": "okbackpack:item/stack_upgrade_tier_1"
+  },
+  "entries": [
+    {
+      "threshold": 1,
+      "model": {
+        "type": "minecraft:model",
+        "model": "okbackpack:item/stack_upgrade_tier_2"
+      }
+    },
+    {
+      "threshold": 2,
+      "model": {
+        "type": "minecraft:model",
+        "model": "okbackpack:item/stack_upgrade_tier_3"
+      }
+    },
+    {
+      "threshold": 3,
+      "model": {
+        "type": "minecraft:model",
+        "model": "okbackpack:item/stack_upgrade_tier_4"
+      }
+    },
+    {
+      "threshold": 4,
+      "model": {
+        "type": "minecraft:model",
+        "model": "okbackpack:item/stack_upgrade_tier_omega"
+      }
+    },
+    {
+      "threshold": 5,
+      "model": {
+        "type": "minecraft:model",
+        "model": "okbackpack:item/stack_upgrade_starter_tier"
+      }
+    },
+    {
+      "threshold": 6,
+      "model": {
+        "type": "minecraft:model",
+        "model": "okbackpack:item/stack_downgrade_tier_1"
+      }
+    },
+    {
+      "threshold": 7,
+      "model": {
+        "type": "minecraft:model",
+        "model": "okbackpack:item/stack_downgrade_tier_2"
+      }
+    },
+    {
+      "threshold": 8,
+      "model": {
+        "type": "minecraft:model",
+        "model": "okbackpack:item/stack_downgrade_tier_3"
+      }
+    },
+    {
+      "threshold": 9,
+      "model": {
+        "type": "minecraft:model",
+        "model": "okbackpack:item/stack_upgrade_tier_1"
+      }
+    }
+  ]
+}

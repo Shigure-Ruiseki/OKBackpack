@@ -17,6 +17,8 @@ import ruiseki.okbackpack.compat.Mods;
 import ruiseki.okbackpack.compat.bogosorter.BackpackBogoSorterClientCompat;
 import ruiseki.okcore.client.key.IKeyRegistry;
 import ruiseki.okcore.client.key.KeyRegistry;
+import ruiseki.okcore.client.model.item.property.ItemModelProperties;
+import ruiseki.okcore.client.model.item.property.vanilla.NumericItemProperties;
 import ruiseki.okcore.init.ModBase;
 import ruiseki.okcore.proxy.ClientProxyComponent;
 
@@ -72,6 +74,7 @@ public class ClientProxy extends ClientProxyComponent {
     @Override
     public void registerEventHooks() {
         super.registerEventHooks();
+        ItemModelProperties.registerNumber("okbackpack:metadata", NumericItemProperties.METADATA);
         MinecraftForge.EVENT_BUS.register(new ItemRenderEvent());
         MinecraftForge.EVENT_BUS.register(BackpackJukeboxSoundManager.getInstance());
         if (Mods.CodeChickenCore.isModLoaded()) {

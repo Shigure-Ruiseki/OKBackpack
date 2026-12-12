@@ -36,7 +36,7 @@
 dependencies {
     implementation("com.github.GTNewHorizons:GTNHLib:0.11.58:dev")
     implementation("com.github.GTNewHorizons:ModularUI2:2.3.94-1.7.10:dev")
-    implementation("com.github.Shigure-Ruiseki:OKCore:eb2f627cfa:dev") { transitive = false }
+    implementation("com.github.Shigure-Ruiseki:OKCore:a11f9b5fd0:dev") { transitive = false }
 
     devOnlyNonPublishable("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.8.144-GTNH:dev")
@@ -52,6 +52,8 @@ dependencies {
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:BetterCrashes:1.4.7-GTNH:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:ServerUtilities:2.4.13:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:EnderIO:2.10.46:dev") // Test Battery Upgrade
+    runtimeOnlyNonPublishable("com.falsepattern:chunkapi-mc1.7.10:0.8.0:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Horizon-QA:0.15.0:dev")
 
     compileOnly("com.github.Shigure-Ruiseki:JFMUY:26.07.31.1:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:EnderCore:0.5.15:dev") { transitive = false }

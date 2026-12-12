@@ -14,9 +14,10 @@ import ruiseki.okbackpack.api.upgrade.IUpgradeItem;
 import ruiseki.okbackpack.api.wrapper.IUpgradeWrapper;
 import ruiseki.okbackpack.client.gui.widget.updateGroup.UpgradeSlotUpdateGroup;
 import ruiseki.okbackpack.client.gui.widget.upgrade.ExpandedTabWidget;
+import ruiseki.okcore.item.IItemModelInfo;
 import ruiseki.okcore.item.ItemBase;
 
-public class ItemUpgrade<T extends IUpgradeWrapper> extends ItemBase implements IUpgradeItem<T> {
+public class ItemUpgrade<T extends IUpgradeWrapper> extends ItemBase implements IUpgradeItem<T>, IItemModelInfo {
 
     public ItemUpgrade() {
         super();

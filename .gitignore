@@ -2,7 +2,6 @@
 .settings
 /.idea/
 /.openidea/
-/.serena/
 /.vscode/
 /run/
 /build/

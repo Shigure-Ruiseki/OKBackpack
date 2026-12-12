@@ -326,7 +326,8 @@ public class BlockSleepingBag extends BlockBase {
         if (isTile) {
             TEBackpack te = (TEBackpack) world.getTileEntity(cX, cY, cZ);
             if (!te.isSleepingBagDeployed()) switchBy = BlockStateHelpers.getBlockState(world, cX, cY, cZ)
-                .getValue(BlockBackpack.DIRECTION_PROPERTY).ordinal() & 3;
+                .getValue(BlockBackpack.DIRECTION_PROPERTY)
+                .ordinal() & 3;
         } else {
             int playerDirection = MathHelper.floor_double((double) ((player.rotationYaw * 4F) / 360F) + 0.5D) & 3;
             int[] tileSequence = { 2, 0, 3, 1 };

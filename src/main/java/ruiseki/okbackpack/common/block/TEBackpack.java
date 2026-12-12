@@ -79,6 +79,19 @@ public class TEBackpack extends TileEntityOK
         refreshAccessibleSlots();
     }
 
+    @Override
+    public void readFromNBT(NBTTagCompound tag) {
+        int x = xCoord;
+        int y = yCoord;
+        int z = zCoord;
+        super.readFromNBT(tag);
+        if (!tag.hasKey("x") || !tag.hasKey("y") || !tag.hasKey("z")) {
+            xCoord = x;
+            yCoord = y;
+            zCoord = z;
+        }
+    }
+
     public void setWrapper(BackpackWrapper wrapper) {
         this.wrapper = wrapper;
         bindWrapperChangeHandler();

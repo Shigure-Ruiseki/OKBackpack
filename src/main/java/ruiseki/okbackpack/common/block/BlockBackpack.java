@@ -19,7 +19,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
-import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.Explosion;
 import net.minecraft.world.IBlockAccess;
@@ -75,8 +74,11 @@ import ruiseki.okbackpack.common.helpers.InventoryInteractionHelpers;
 import ruiseki.okbackpack.compat.Mods;
 import ruiseki.okcore.block.BlockTile;
 import ruiseki.okcore.block.state.BlockStateContainer;
+import ruiseki.okcore.block.state.IBlockState;
+import ruiseki.okcore.block.state.IBlockStateNative;
 import ruiseki.okcore.block.state.property.listed.DirectionProperty;
-import ruiseki.okcore.helper.BlockStateHelpers;
+import ruiseki.okcore.datastructure.BlockPos;
+import ruiseki.okcore.helper.DirectionHelpers;
 import ruiseki.okcore.helper.ItemNBTHelpers;
 import ruiseki.okcore.helper.LangHelpers;
 import ruiseki.okcore.item.ItemBlockBauble;
@@ -86,8 +88,8 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
     public static final DirectionProperty DIRECTION_PROPERTY = DirectionProperty.create();
 
     @Override
-    public void createBlockStateDefinition(BlockStateContainer.Builder builder) {
-        super.createBlockStateDefinition(builder);
+    public void okcore$createBlockStateDefinition(BlockStateContainer.Builder builder) {
+        super.okcore$createBlockStateDefinition(builder);
         builder.add(DIRECTION_PROPERTY);
     }
 
@@ -95,10 +97,15 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
 
     public BlockBackpack(String tierId) {
         super(Material.cloth, TEBackpack.class);
-        registerDefaultState(getDefaultState().withProperty(DIRECTION_PROPERTY, ForgeDirection.NORTH));
+        okcore$registerDefaultState(okcore$getDefaultState().withProperty(DIRECTION_PROPERTY, ForgeDirection.NORTH));
         this.tierId = tierId;
         setStepSound(soundTypeCloth);
         setHardness(1f);
+    }
+
+    @Override
+    public IBlockState okcore$getStateForPlacement(World world, BlockPos pos, ForgeDirection facing, float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
+        return super.okcore$getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer).withProperty(DIRECTION_PROPERTY, DirectionHelpers.yawToDirection4(placer));
     }
 
     @Override
@@ -247,15 +254,10 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase player, ItemStack itemIn) {
         super.onBlockPlacedBy(world, x, y, z, player, itemIn);
-        int heading = MathHelper.floor_double(player.rotationYaw * 4.0F / 360.0F + 0.5D) & 3;
-        ForgeDirection facing = getDirectionForHeading(heading);
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TEBackpack backpack) {
             backpack.loadFromItemStack(itemIn);
             if (!world.isRemote) {
-                BlockStateHelpers.setBlockState(
-                    world, x, y, z,
-                    BlockStateHelpers.getBlockState(world, x, y, z).withProperty(DIRECTION_PROPERTY, facing));
                 backpack.getWrapper()
                     .forceStopAllJukeboxes(world, x + 0.5f, y + 0.5f, z + 0.5f);
             }
@@ -266,15 +268,6 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
                 world.notifyBlocksOfNeighborChange(x, y, z, this);
             }
         }
-    }
-
-    private ForgeDirection getDirectionForHeading(int heading) {
-        return switch (heading) {
-            case 1 -> ForgeDirection.EAST;
-            case 2 -> ForgeDirection.NORTH;
-            case 3 -> ForgeDirection.WEST;
-            default -> ForgeDirection.SOUTH;
-        };
     }
 
     @Override
