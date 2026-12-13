@@ -23,6 +23,10 @@ public enum Mixins implements IMixins {
         .addCommonMixins("minecraft.MixinTileEntityHopper")
         .setPhase(Phase.EARLY)),
 
+    BACKPACK_POSITION(new MixinBuilder("Repair of backpacks saved with a wrong position")
+        .addCommonMixins("minecraft.MixinAnvilChunkLoader")
+        .setPhase(Phase.EARLY)),
+
     THAUMCRAFT(new MixinBuilder("Thaumcraft Mixin")
         .addCommonMixins("thaumcraft.MixinTileMagicWorkbench", "thaumcraft.MixinTileMagicWorkbenchCharger")
         .setPhase(Phase.LATE)

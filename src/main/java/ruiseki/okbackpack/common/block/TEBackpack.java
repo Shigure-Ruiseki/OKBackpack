@@ -107,6 +107,28 @@ public class TEBackpack extends TileEntityOK
         onSendUpdate();
     }
 
+    @Override
+    public void readFromNBT(NBTTagCompound tag) {
+        if (worldObj == null) {
+            super.readFromNBT(tag);
+            return;
+        }
+
+        // OKCore's ItemBlockNBT also reads the tag of the placed item into the placed tile entity. It has no position,
+        // which would be read as 0, 0, 0: the world saved with that crashes when it is loaded. Everything the item
+        // knows was already taken by loadFromItemStack.
+        if (!tag.hasKey("x")) return;
+
+        // Items picked from a placed backpack have the position of the original.
+        int x = xCoord;
+        int y = yCoord;
+        int z = zCoord;
+        super.readFromNBT(tag);
+        xCoord = x;
+        yCoord = y;
+        zCoord = z;
+    }
+
     private void bindWrapperChangeHandler() {
         if (this.wrapper != null) {
             this.wrapper.setInventorySlotChangeHandler(() -> {
