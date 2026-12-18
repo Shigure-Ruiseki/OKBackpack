@@ -75,7 +75,6 @@ import ruiseki.okbackpack.compat.Mods;
 import ruiseki.okcore.block.BlockTile;
 import ruiseki.okcore.block.state.BlockStateContainer;
 import ruiseki.okcore.block.state.IBlockState;
-import ruiseki.okcore.block.state.IBlockStateNative;
 import ruiseki.okcore.block.state.property.listed.DirectionProperty;
 import ruiseki.okcore.datastructure.BlockPos;
 import ruiseki.okcore.helper.DirectionHelpers;
@@ -104,8 +103,10 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
     }
 
     @Override
-    public IBlockState okcore$getStateForPlacement(World world, BlockPos pos, ForgeDirection facing, float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-        return super.okcore$getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer).withProperty(DIRECTION_PROPERTY, DirectionHelpers.yawToDirection4(placer));
+    public IBlockState okcore$getStateForPlacement(World world, BlockPos pos, ForgeDirection facing, float hitX,
+        float hitY, float hitZ, int meta, EntityLivingBase placer) {
+        return super.okcore$getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
+            .withProperty(DIRECTION_PROPERTY, DirectionHelpers.yawToDirection4(placer));
     }
 
     @Override

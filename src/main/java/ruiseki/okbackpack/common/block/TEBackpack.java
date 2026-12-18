@@ -79,19 +79,6 @@ public class TEBackpack extends TileEntityOK
         refreshAccessibleSlots();
     }
 
-    @Override
-    public void readFromNBT(NBTTagCompound tag) {
-        int x = xCoord;
-        int y = yCoord;
-        int z = zCoord;
-        super.readFromNBT(tag);
-        if (!tag.hasKey("x") || !tag.hasKey("y") || !tag.hasKey("z")) {
-            xCoord = x;
-            yCoord = y;
-            zCoord = z;
-        }
-    }
-
     public void setWrapper(BackpackWrapper wrapper) {
         this.wrapper = wrapper;
         bindWrapperChangeHandler();
@@ -380,7 +367,7 @@ public class TEBackpack extends TileEntityOK
         return hasInsertableSpace(side, null, Integer.MAX_VALUE);
     }
 
-    public boolean hasInsertableSpace(int side, @Nullable int[] allowedSlots, int maxSlotStackLimit) {
+    public boolean hasInsertableSpace(int side, int @Nullable [] allowedSlots, int maxSlotStackLimit) {
         if (maxSlotStackLimit <= 0) {
             return false;
         }
@@ -406,7 +393,7 @@ public class TEBackpack extends TileEntityOK
         return insertItemFromSide(stack, side, null, Integer.MAX_VALUE, simulate);
     }
 
-    public @Nullable ItemStack insertItemFromSide(@Nullable ItemStack stack, int side, @Nullable int[] allowedSlots,
+    public @Nullable ItemStack insertItemFromSide(@Nullable ItemStack stack, int side, int @Nullable [] allowedSlots,
         int maxSlotStackLimit, boolean simulate) {
         if (stack == null || stack.stackSize <= 0) {
             return null;
@@ -497,7 +484,7 @@ public class TEBackpack extends TileEntityOK
         return remaining != null && remaining.stackSize > 0 ? remaining : null;
     }
 
-    private int[] resolveCandidateSlots(int side, @Nullable int[] allowedSlots) {
+    private int[] resolveCandidateSlots(int side, int @Nullable [] allowedSlots) {
         int[] accessible = getAccessibleSlotsFromSide(side);
         if (allowedSlots == null) {
             return accessible;
