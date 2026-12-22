@@ -58,6 +58,7 @@ import ruiseki.okbackpack.common.block.BlockSleepingBagConfig;
 import ruiseki.okbackpack.common.entity.properties.BackpackProperty;
 import ruiseki.okbackpack.common.helpers.BackpackEntityHelpers;
 import ruiseki.okbackpack.common.helpers.BaublesHelpers;
+import ruiseki.okcore.helper.ItemHelpers;
 import ruiseki.okbackpack.common.item.travelers.blaze.BlazeUpgradeWrapper;
 import ruiseki.okbackpack.common.item.travelers.creeper.CreeperUpgradeWrapper;
 import ruiseki.okbackpack.common.item.travelers.ghast.GhastUpgradeHelpers;
@@ -526,11 +527,7 @@ public class BackpackEventHandler {
         }
 
         ItemStack entityStack = event.item.getEntityItem();
-        if (entityStack == null || entityStack.stackSize <= 0) {
-            event.item.setDead();
-            event.setCanceled(true);
-            return;
-        }
+        if (ItemHelpers.isEmpty(entityStack)) return;
 
         ItemStack stack = entityStack.copy();
         int initialSize = stack.stackSize;
