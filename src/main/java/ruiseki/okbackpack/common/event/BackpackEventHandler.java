@@ -66,6 +66,7 @@ import ruiseki.okbackpack.common.item.travelers.lapis.LapisUpgradeWrapper;
 import ruiseki.okbackpack.common.item.travelers.quiver.QuiverUpgradeWrapper;
 import ruiseki.okbackpack.common.item.travelers.rainbow.RainbowUpgradeWrapper;
 import ruiseki.okbackpack.common.item.travelers.slime.SlimeUpgradeWrapper;
+import ruiseki.okcore.helper.ItemHelpers;
 
 public class BackpackEventHandler {
 
@@ -526,11 +527,7 @@ public class BackpackEventHandler {
         }
 
         ItemStack entityStack = event.item.getEntityItem();
-        if (entityStack == null || entityStack.stackSize <= 0) {
-            event.item.setDead();
-            event.setCanceled(true);
-            return;
-        }
+        if (ItemHelpers.isEmpty(entityStack)) return;
 
         ItemStack stack = entityStack.copy();
         int initialSize = stack.stackSize;
