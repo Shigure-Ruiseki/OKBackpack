@@ -5,6 +5,7 @@ import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.item.ItemStack;
 
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.opengl.GL11;
@@ -12,24 +13,33 @@ import org.lwjgl.opengl.GL11;
 import com.cleanroommc.modularui.api.drawable.IIcon;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.GuiDraw;
+import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetTheme;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widget.sizer.Area;
 
+import ruiseki.okcore.helper.CapabilityHelpers;
+import ruiseki.okcore.helper.LangHelpers;
+import ruiseki.okstoragecore.capabilities.CapabilityStorageWrapperConfig;
+import ruiseki.okstoragecore.client.gui.tooltip.StorageContentHandler;
+
 // Adapted from GT5-Unofficial's RadialMenu for equal, client-only options.
 public final class RadialMenu extends Widget<RadialMenu> implements Interactable {
 
     private static final double TAU = 2 * Math.PI;
-    private static final double INNER = 0.25;
-    private static final double OUTER = 0.60;
+    private static final double INNER = 0.43;
+    private static final double OUTER = 0.78;
     private final List<Option> options = new ArrayList<>();
 
-    private record Option(IIcon icon, String name, Runnable action) {}
+    private int previewIndex = -1;
+    private List<ItemStack> contents = List.of();
 
-    public void addOption(IIcon icon, String name, Runnable action) {
-        options.add(new Option(icon, name, action));
+    private record Option(ItemStack stack, IIcon icon, String name, Runnable action) {}
+
+    public void addOption(ItemStack stack, Runnable action) {
+        options.add(new Option(stack, new ItemDrawable(stack).asIcon(), stack.getDisplayName(), action));
     }
 
     private int hoveredIndex() {
@@ -111,14 +121,43 @@ public final class RadialMenu extends Widget<RadialMenu> implements Interactable
             String label = option.name;
             if (font.getStringWidth(label) > maxWidth) {
                 label = font.trimStringToWidth(label, maxWidth - font.getStringWidth("...")) + "...";
-                if (i == hovered) {
-                    drawLabel(font, option.name, cx, cy - scale * 0.8,
-                        Math.min(1, (area.width - 8.0) / font.getStringWidth(option.name)));
-                }
             }
             drawLabel(font, label, x, y + (iconSize + gap - labelHeight) / 2, labelScale);
         }
+        if (hovered != previewIndex) {
+            previewIndex = hovered;
+            contents = hovered < 0 ? List.of()
+                : CapabilityHelpers.getCapability(options.get(hovered).stack, CapabilityStorageWrapperConfig.CAPABILITY)
+                    .map(wrapper -> StorageContentHandler.getCompactedStacksSortedByCount(wrapper.getInventoryHandler()))
+                    .orElse(List.of());
+        }
+        if (hovered >= 0) {
+            drawPreview(font, options.get(hovered).name, cx, cy, scale * INNER);
+        }
         GL11.glPopAttrib();
+    }
+
+    private void drawPreview(FontRenderer font, String name, double cx, double cy, double radius) {
+        // Fit the whole block inside the circle, including the corners of the item grid.
+        double diameter = 2 * radius - 6;
+        int titleHeight = font.FONT_HEIGHT + 4;
+        String empty = contents.isEmpty() ? LangHelpers.localize("gui.okstoragecore.contents.inventory_empty") : "";
+        int width = contents.isEmpty() ? font.getStringWidth(empty) : StorageContentHandler.getContentsWidth(contents, font);
+        int height = contents.isEmpty() ? font.FONT_HEIGHT : StorageContentHandler.getContentsHeight(contents, font, width);
+        double titleWidth = Math.min(font.getStringWidth(name), diameter * 0.85);
+        double scale = Math.min(1, diameter / Math.hypot(Math.max(width, titleWidth), titleHeight + height));
+        double top = cy - (titleHeight + height) * scale / 2;
+        drawLabel(font, name, cx, top, scale * Math.min(1, titleWidth / Math.max(1, font.getStringWidth(name))));
+        if (contents.isEmpty()) {
+            drawLabel(font, empty, cx, top + titleHeight * scale, scale);
+            return;
+        }
+
+        GL11.glPushMatrix();
+        GL11.glTranslated(cx - width * scale / 2, top + titleHeight * scale, 0);
+        GL11.glScaled(scale, scale, 1);
+        StorageContentHandler.renderContents(contents, font, 0, 0, width, height);
+        GL11.glPopMatrix();
     }
 
     private static void drawLabel(FontRenderer font, String text, double x, double y, double scale) {

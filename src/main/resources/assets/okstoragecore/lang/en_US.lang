@@ -196,4 +196,5 @@ gui.okstoragecore.contents.stack_multiplier=Stack Size Multiplier: %s
 gui.okstoragecore.inventory_interaction.right_click_add=Right-click to add
 gui.okstoragecore.contents.upgrades=Upgrades
 gui.okstoragecore.contents.inventory=Inventory
+gui.okstoragecore.contents.inventory_empty=Empty
 gui.okstoragecore.contents.empty=No Upgrades or Inventory Contents

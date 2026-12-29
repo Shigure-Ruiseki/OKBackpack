@@ -8,7 +8,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.cleanroommc.modularui.factory.ClientGUI;
 import com.cleanroommc.modularui.factory.GuiFactories;
 import com.cleanroommc.modularui.screen.ModularPanel;
@@ -58,7 +57,7 @@ public final class BackpackSelector {
         RadialMenu menu = new RadialMenu();
         for (BackpackSlot slot : slots) {
             ItemStack stack = slot.stack();
-            menu.addOption(new ItemDrawable(stack).asIcon(), stack.getDisplayName(), () -> {
+            menu.addOption(stack, () -> {
                 Minecraft.getMinecraft().displayGuiScreen(null);
                 slot.open();
             });
