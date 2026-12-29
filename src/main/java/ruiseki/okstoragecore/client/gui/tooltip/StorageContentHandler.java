@@ -181,7 +181,7 @@ public class StorageContentHandler {
         return getUpgradeRowCount(upgrades, width) * UPGRADE_ROW_HEIGHT;
     }
 
-    private static int getContentsWidth(List<ItemStack> contents, FontRenderer font) {
+    public static int getContentsWidth(List<ItemStack> contents, FontRenderer font) {
         if (contents.isEmpty()) {
             return 0;
         }
@@ -212,7 +212,7 @@ public class StorageContentHandler {
         return Math.max(maxWidth, rowWidth);
     }
 
-    private static int getContentsHeight(List<ItemStack> contents, FontRenderer font, int width) {
+    public static int getContentsHeight(List<ItemStack> contents, FontRenderer font, int width) {
         return getContentsRowCount(contents, font, width) * STACK_ROW_HEIGHT;
     }
 
@@ -335,7 +335,7 @@ public class StorageContentHandler {
         }
     }
 
-    private static void renderContents(List<ItemStack> contents, FontRenderer font, int x, int y, int width,
+    public static void renderContents(List<ItemStack> contents, FontRenderer font, int x, int y, int width,
         int height) {
         if (contents.isEmpty() || width <= 0 || height <= 0) {
             return;

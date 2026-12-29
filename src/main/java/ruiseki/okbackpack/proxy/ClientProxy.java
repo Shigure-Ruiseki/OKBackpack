@@ -7,6 +7,7 @@ import org.lwjgl.input.Keyboard;
 
 import ruiseki.okbackpack.OKBackpack;
 import ruiseki.okbackpack.client.key.OpenBackpackHandler;
+import ruiseki.okbackpack.client.key.SelectBackpackHandler;
 import ruiseki.okbackpack.client.key.ToggleUpgradeHandler;
 import ruiseki.okbackpack.event.ClientEventHandler;
 import ruiseki.okbackpack.event.ItemRenderEvent;
@@ -20,6 +21,7 @@ import ruiseki.okcore.proxy.ClientProxyComponent;
 public class ClientProxy extends ClientProxyComponent {
 
     public static KeyBinding keyOpenBackpack;
+    public static KeyBinding keySelectBackpack;
     public static KeyBinding keyToggleUpgrade1;
     public static KeyBinding keyToggleUpgrade2;
     public static KeyBinding keyToggleUpgrade3;
@@ -41,6 +43,9 @@ public class ClientProxy extends ClientProxyComponent {
 
         keyOpenBackpack = KeyRegistry.newKeyBinding(getMod(), "open_backpack", Keyboard.KEY_B);
         keyRegistry.addKeyHandler(keyOpenBackpack, new OpenBackpackHandler());
+
+        keySelectBackpack = KeyRegistry.newKeyBinding(getMod(), "select_backpack", Keyboard.KEY_NONE);
+        keyRegistry.addKeyHandler(keySelectBackpack, new SelectBackpackHandler());
 
         keyToggleUpgrade1 = KeyRegistry.newKeyBinding(getMod(), "toggle_upgrade_1", Keyboard.KEY_NONE);
         keyRegistry.addKeyHandler(keyToggleUpgrade1, new ToggleUpgradeHandler(0));

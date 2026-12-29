@@ -4,6 +4,7 @@ itemGroup.okbackpack=OK Backpack
 # Key binding
 key.categories.okbackpack=OK Backpack
 key.okbackpack.open_backpack=Open Backpack
+key.okbackpack.select_backpack=Select Backpack
 key.okbackpack.pick_block=Pick Block
 key.okbackpack.tool_swap=Swap tool based on current block/entity
 key.okbackpack.toggle_upgrade_1=Switch Upgrade in the 1st Slot On/Off
