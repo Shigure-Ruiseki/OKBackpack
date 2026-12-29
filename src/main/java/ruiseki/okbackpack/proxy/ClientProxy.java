@@ -6,8 +6,8 @@ import net.minecraftforge.common.MinecraftForge;
 import org.lwjgl.input.Keyboard;
 
 import ruiseki.okbackpack.OKBackpack;
-import ruiseki.okbackpack.client.key.SelectBackpackHandler;
 import ruiseki.okbackpack.client.key.OpenBackpackHandler;
+import ruiseki.okbackpack.client.key.SelectBackpackHandler;
 import ruiseki.okbackpack.client.key.ToggleUpgradeHandler;
 import ruiseki.okbackpack.event.ClientEventHandler;
 import ruiseki.okbackpack.event.ItemRenderEvent;

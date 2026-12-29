@@ -128,7 +128,8 @@ public final class RadialMenu extends Widget<RadialMenu> implements Interactable
             previewIndex = hovered;
             contents = hovered < 0 ? List.of()
                 : CapabilityHelpers.getCapability(options.get(hovered).stack, CapabilityStorageWrapperConfig.CAPABILITY)
-                    .map(wrapper -> StorageContentHandler.getCompactedStacksSortedByCount(wrapper.getInventoryHandler()))
+                    .map(
+                        wrapper -> StorageContentHandler.getCompactedStacksSortedByCount(wrapper.getInventoryHandler()))
                     .orElse(List.of());
         }
         if (hovered >= 0) {
@@ -142,8 +143,10 @@ public final class RadialMenu extends Widget<RadialMenu> implements Interactable
         double diameter = 2 * radius - 6;
         int titleHeight = font.FONT_HEIGHT + 4;
         String empty = contents.isEmpty() ? LangHelpers.localize("gui.okstoragecore.contents.inventory_empty") : "";
-        int width = contents.isEmpty() ? font.getStringWidth(empty) : StorageContentHandler.getContentsWidth(contents, font);
-        int height = contents.isEmpty() ? font.FONT_HEIGHT : StorageContentHandler.getContentsHeight(contents, font, width);
+        int width = contents.isEmpty() ? font.getStringWidth(empty)
+            : StorageContentHandler.getContentsWidth(contents, font);
+        int height = contents.isEmpty() ? font.FONT_HEIGHT
+            : StorageContentHandler.getContentsHeight(contents, font, width);
         double titleWidth = Math.min(font.getStringWidth(name), diameter * 0.85);
         double scale = Math.min(1, diameter / Math.hypot(Math.max(width, titleWidth), titleHeight + height));
         double top = cy - (titleHeight + height) * scale / 2;

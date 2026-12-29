@@ -35,9 +35,11 @@ public final class BackpackSelector {
                 return;
             }
             if (baubles) {
-                GuiFactories.playerInventory().openFromBaublesClient(index);
+                GuiFactories.playerInventory()
+                    .openFromBaublesClient(index);
             } else {
-                GuiFactories.playerInventory().openFromPlayerInventoryClient(index);
+                GuiFactories.playerInventory()
+                    .openFromPlayerInventoryClient(index);
             }
         }
     }
@@ -50,7 +52,8 @@ public final class BackpackSelector {
             return;
         }
         if (slots.size() == 1) {
-            slots.getFirst().open();
+            slots.getFirst()
+                .open();
             return;
         }
 
@@ -58,15 +61,23 @@ public final class BackpackSelector {
         for (BackpackSlot slot : slots) {
             ItemStack stack = slot.stack();
             menu.addOption(stack, () -> {
-                Minecraft.getMinecraft().displayGuiScreen(null);
+                Minecraft.getMinecraft()
+                    .displayGuiScreen(null);
                 slot.open();
             });
         }
 
         ModularPanel panel = ModularPanel.defaultPanel("BackpackSelectUI");
         panel.fullScreenInvisible();
-        panel.child(menu.relativeToScreen().top(0).bottom(0).left(0).right(0));
-        ClientGUI.open(new ModularScreen("okbackpack", panel).pausesGame(false).drawDarkBackground(false));
+        panel.child(
+            menu.relativeToScreen()
+                .top(0)
+                .bottom(0)
+                .left(0)
+                .right(0));
+        ClientGUI.open(
+            new ModularScreen("okbackpack", panel).pausesGame(false)
+                .drawDarkBackground(false));
     }
 
     private static void collect(List<BackpackSlot> slots, IInventory inventory, boolean baubles) {
