@@ -10,6 +10,8 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import org.apache.logging.log4j.Level;
 
+import com.gtnewhorizon.gtnhlib.api.blockstate.BlockStates;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualState;
 import com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext;
 import com.gtnewhorizon.gtnhlib.client.model.JSONVariant;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
@@ -59,18 +61,19 @@ public class BackpackModel implements BakedModel {
 
         List<JSONVariant> variantsToRender = new ArrayList<>();
 
-        ForgeDirection facing = ForgeDirection.SOUTH;
-        BackpackTier tier = TierRegistry.getTier(LEATHER);
+        ContextualState state = null;
         if (context instanceof BakedModelQuadContext.World worldContext) {
-            facing = BlockBackpack.DIRECTION_PROPERTY
-                .getValue(worldContext.getWorld(), worldContext.getX(), worldContext.getY(), worldContext.getZ());
-            // Resolve the tier after registration; the legacy property reads the tile entity's tier value.
-            tier = TierRegistry.getTier(
-                BlockBackpack.TIER_PROPERTY
-                    .getValue(worldContext.getWorld(), worldContext.getX(), worldContext.getY(), worldContext.getZ()));
+            state = BlockStates.getContextualState(
+                worldContext.getWorld(),
+                worldContext.getX(),
+                worldContext.getY(),
+                worldContext.getZ());
         } else if (context instanceof BakedModelQuadContext.Item itemContext) {
-            tier = TierRegistry.getTier(BlockBackpack.TIER_PROPERTY.getValue(itemContext.getItemStack()));
+            state = BlockStates.getContextualState(itemContext.getItemStack());
         }
+
+        ForgeDirection facing = state != null ? state.get(BlockBackpack.DIRECTION_PROPERTY) : ForgeDirection.SOUTH;
+        BackpackTier tier = TierRegistry.getTier(state != null ? state.get(BlockBackpack.TIER_PROPERTY) : LEATHER);
 
         variantsToRender.add(createVariantForPart(MODEL_BASE, facing));
         variantsToRender.add(createVariantForPart(MODEL_FRONT, facing));

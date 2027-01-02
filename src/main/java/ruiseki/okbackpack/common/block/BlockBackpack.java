@@ -42,9 +42,9 @@ import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.gtnewhorizon.gtnhlib.api.BlockModelInfo;
 import com.gtnewhorizon.gtnhlib.api.IBlockModelProvider;
-import com.gtnewhorizon.gtnhlib.blockstate.core.BlockPropertyTrait;
-import com.gtnewhorizon.gtnhlib.blockstate.properties.DirectionBlockProperty;
-import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualProperty;
+import com.gtnewhorizon.gtnhlib.api.blockstate.IContextualReader;
+import com.gtnewhorizon.gtnhlib.api.blockstate.PropertyDefinition;
 import com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
 import com.gtnewhorizon.gtnhlib.client.model.color.IBlockColor;
@@ -73,7 +73,6 @@ import ruiseki.okbackpack.client.renderer.model.BackpackModel;
 import ruiseki.okbackpack.client.renderer.player.IArmorRender;
 import ruiseki.okbackpack.client.renderer.player.IBaubleRender;
 import ruiseki.okbackpack.client.renderer.player.PlayerRenderContext;
-import ruiseki.okbackpack.common.block.property.TierProperty;
 import ruiseki.okbackpack.common.entity.EntityBackpack;
 import ruiseki.okbackpack.common.helpers.InventoryInteractionHelpers;
 import ruiseki.okbackpack.compat.Mods;
@@ -84,47 +83,35 @@ import ruiseki.okcore.item.ItemBlockBauble;
 
 public class BlockBackpack extends BlockTile implements IBlockModelProvider, BlockModelInfo, IBlockColor {
 
-    public static final DirectionBlockProperty DIRECTION_PROPERTY = new DirectionBlockProperty() {
-
-        @Override
-        public String getName() {
-            return "facing";
-        }
-
-        @Override
-        public boolean hasTrait(BlockPropertyTrait trait) {
-            return trait == BlockPropertyTrait.SupportsWorld;
-        }
-
-        @Override
-        public ForgeDirection getValue(IBlockAccess world, int x, int y, int z) {
+    public static final ContextualProperty<ForgeDirection> DIRECTION_PROPERTY = ContextualProperty
+        .ofEnum("facing", ForgeDirection.SOUTH, (world, x, y, z, state) -> {
+            if (world == null) return ForgeDirection.SOUTH;
             TileEntity te = world.getTileEntity(x, y, z);
             return te instanceof TEBackpack tile ? tile.getFacing() : ForgeDirection.NORTH;
-        }
+        });
 
-        @Override
-        public void setValue(World world, int x, int y, int z, ForgeDirection value) {
-            TileEntity te = world.getTileEntity(x, y, z);
-            if (te instanceof TEBackpack tile) {
-                tile.setFacing(value);
+    public static final ContextualProperty<String> TIER_PROPERTY = ContextualProperty
+        .ofUnlisted("tier", value -> value.toLowerCase(java.util.Locale.ROOT), value -> {
+            String id = value.toLowerCase(java.util.Locale.ROOT);
+            if (!TierRegistry.isRegistered(id)) {
+                throw new IllegalArgumentException("Unknown backpack tier: " + value);
             }
-        }
-    };
-
-    public static final TierProperty TIER_PROPERTY = TierProperty.tier(LEATHER, (world, x, y, z) -> {
-        Block block = world.getBlock(x, y, z);
-        return block instanceof BlockBackpack backpack ? backpack.getTierId() : LEATHER;
-    }, (world, x, y, z, value) -> {});
+            return id;
+        }, LEATHER, IContextualReader.ofState(state -> ((BlockBackpack) state.getBlock()).getTierId()));
 
     private final String tierId;
 
     public BlockBackpack(String tierId) {
         super(Material.cloth, TEBackpack.class);
         this.tierId = tierId;
-        BlockPropertyRegistry.registerBlockItemProperty(this, DIRECTION_PROPERTY, ForgeDirection.NORTH);
-        BlockPropertyRegistry.registerBlockItemProperty(this, TIER_PROPERTY);
         setStepSound(soundTypeCloth);
         setHardness(1f);
+    }
+
+    @Override
+    public void defineProperties(PropertyDefinition.Builder properties) {
+        super.defineProperties(properties);
+        properties.add(DIRECTION_PROPERTY, TIER_PROPERTY);
     }
 
     @Override
