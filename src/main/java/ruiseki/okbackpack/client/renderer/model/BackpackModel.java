@@ -61,14 +61,15 @@ public class BackpackModel implements BakedModel {
 
         ForgeDirection facing = ForgeDirection.SOUTH;
         BackpackTier tier = TierRegistry.getTier(LEATHER);
-        if (context.getBlockState() != null) {
-            facing = context.getBlockState()
-                .getPropertyValue(BlockBackpack.DIRECTION_PROPERTY);
-            // The block state carries the tier id, which is resolved here so the lookup happens after the tiers
-            // have been registered.
+        if (context instanceof BakedModelQuadContext.World worldContext) {
+            facing = BlockBackpack.DIRECTION_PROPERTY
+                .getValue(worldContext.getWorld(), worldContext.getX(), worldContext.getY(), worldContext.getZ());
+            // Resolve the tier after registration; the legacy property reads the tile entity's tier value.
             tier = TierRegistry.getTier(
-                context.getBlockState()
-                    .getPropertyValue(BlockBackpack.TIER_PROPERTY));
+                BlockBackpack.TIER_PROPERTY
+                    .getValue(worldContext.getWorld(), worldContext.getX(), worldContext.getY(), worldContext.getZ()));
+        } else if (context instanceof BakedModelQuadContext.Item itemContext) {
+            tier = TierRegistry.getTier(BlockBackpack.TIER_PROPERTY.getValue(itemContext.getItemStack()));
         }
 
         variantsToRender.add(createVariantForPart(MODEL_BASE, facing));
