@@ -11,7 +11,6 @@ import net.minecraft.item.ItemStack;
 
 import org.lwjgl.opengl.GL11;
 
-import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
 import com.gtnewhorizon.gtnhlib.client.model.ItemContext;
 import com.gtnewhorizon.gtnhlib.client.model.ModelISBRH;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
@@ -38,9 +37,7 @@ public class JsonModelISBRH extends ModelISBRH {
         int meta = stack.getItemDamage();
 
         Tessellator tessellator = TessellatorManager.get();
-        itemContext.stack = stack;
-        itemContext.blockState = BlockPropertyRegistry.getBlockState(stack);
-        itemContext.random = RAND;
+        itemContext.set(stack, RAND);
 
         BakedModel model = ModelRegistry.getBakedModel(itemContext);
         RenderHelpers.bindTexture(TextureMap.locationBlocksTexture);

@@ -42,6 +42,9 @@ import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.gtnewhorizon.gtnhlib.api.BlockModelInfo;
 import com.gtnewhorizon.gtnhlib.api.IBlockModelProvider;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualProperty;
+import com.gtnewhorizon.gtnhlib.api.blockstate.IContextualReader;
+import com.gtnewhorizon.gtnhlib.api.blockstate.PropertyDefinition;
 import com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
 import com.gtnewhorizon.gtnhlib.client.model.color.IBlockColor;
@@ -70,42 +73,31 @@ import ruiseki.okbackpack.client.renderer.model.BackpackModel;
 import ruiseki.okbackpack.client.renderer.player.IArmorRender;
 import ruiseki.okbackpack.client.renderer.player.IBaubleRender;
 import ruiseki.okbackpack.client.renderer.player.PlayerRenderContext;
-import ruiseki.okbackpack.common.block.property.TierProperty;
 import ruiseki.okbackpack.common.entity.EntityBackpack;
 import ruiseki.okbackpack.common.helpers.InventoryInteractionHelpers;
 import ruiseki.okbackpack.compat.Mods;
 import ruiseki.okcore.block.BlockTile;
-import ruiseki.okcore.block.property.BlockProperty;
-import ruiseki.okcore.block.property.DirectionProperty;
 import ruiseki.okcore.helper.ItemNBTHelpers;
 import ruiseki.okcore.helper.LangHelpers;
 import ruiseki.okcore.item.ItemBlockBauble;
 
 public class BlockBackpack extends BlockTile implements IBlockModelProvider, BlockModelInfo, IBlockColor {
 
-    @BlockProperty
-    public final static DirectionProperty DIRECTION_PROPERTY = DirectionProperty
-        .facing(ForgeDirection.NORTH, (world, x, y, z) -> {
+    public static final ContextualProperty<ForgeDirection> DIRECTION_PROPERTY = ContextualProperty
+        .ofEnum("facing", ForgeDirection.SOUTH, (world, x, y, z, state) -> {
+            if (world == null) return ForgeDirection.SOUTH;
             TileEntity te = world.getTileEntity(x, y, z);
-            if (te instanceof TEBackpack tile) {
-                return tile.getFacing();
-            }
-            return ForgeDirection.NORTH;
-        }, (world, x, y, z, value) -> {
-            TileEntity te = world.getTileEntity(x, y, z);
-            if (te instanceof TEBackpack tile) {
-                tile.setFacing(value);
-            }
+            return te instanceof TEBackpack tile ? tile.getFacing() : ForgeDirection.NORTH;
         });
 
-    @BlockProperty
-    public final static TierProperty TIER_PROPERTY = TierProperty.tier(LEATHER, (world, x, y, z) -> {
-        Block block = world.getBlock(x, y, z);
-        if (block instanceof BlockBackpack backpack) {
-            return backpack.getTierId();
-        }
-        return LEATHER;
-    }, (world, x, y, z, value) -> {});
+    public static final ContextualProperty<String> TIER_PROPERTY = ContextualProperty
+        .ofUnlisted("tier", value -> value.toLowerCase(java.util.Locale.ROOT), value -> {
+            String id = value.toLowerCase(java.util.Locale.ROOT);
+            if (!TierRegistry.isRegistered(id)) {
+                throw new IllegalArgumentException("Unknown backpack tier: " + value);
+            }
+            return id;
+        }, LEATHER, IContextualReader.ofState(state -> ((BlockBackpack) state.getBlock()).getTierId()));
 
     private final String tierId;
 
@@ -114,6 +106,12 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
         this.tierId = tierId;
         setStepSound(soundTypeCloth);
         setHardness(1f);
+    }
+
+    @Override
+    public void defineProperties(PropertyDefinition.Builder properties) {
+        super.defineProperties(properties);
+        properties.add(DIRECTION_PROPERTY, TIER_PROPERTY);
     }
 
     @Override

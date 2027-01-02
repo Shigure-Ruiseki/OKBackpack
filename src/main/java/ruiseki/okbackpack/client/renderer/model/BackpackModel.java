@@ -10,6 +10,8 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import org.apache.logging.log4j.Level;
 
+import com.gtnewhorizon.gtnhlib.api.blockstate.BlockStates;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualState;
 import com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext;
 import com.gtnewhorizon.gtnhlib.client.model.JSONVariant;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
@@ -59,17 +61,19 @@ public class BackpackModel implements BakedModel {
 
         List<JSONVariant> variantsToRender = new ArrayList<>();
 
-        ForgeDirection facing = ForgeDirection.SOUTH;
-        BackpackTier tier = TierRegistry.getTier(LEATHER);
-        if (context.getBlockState() != null) {
-            facing = context.getBlockState()
-                .getPropertyValue(BlockBackpack.DIRECTION_PROPERTY);
-            // The block state carries the tier id, which is resolved here so the lookup happens after the tiers
-            // have been registered.
-            tier = TierRegistry.getTier(
-                context.getBlockState()
-                    .getPropertyValue(BlockBackpack.TIER_PROPERTY));
+        ContextualState state = null;
+        if (context instanceof BakedModelQuadContext.World worldContext) {
+            state = BlockStates.getContextualState(
+                worldContext.getWorld(),
+                worldContext.getX(),
+                worldContext.getY(),
+                worldContext.getZ());
+        } else if (context instanceof BakedModelQuadContext.Item itemContext) {
+            state = BlockStates.getContextualState(itemContext.getItemStack());
         }
+
+        ForgeDirection facing = state != null ? state.get(BlockBackpack.DIRECTION_PROPERTY) : ForgeDirection.SOUTH;
+        BackpackTier tier = TierRegistry.getTier(state != null ? state.get(BlockBackpack.TIER_PROPERTY) : LEATHER);
 
         variantsToRender.add(createVariantForPart(MODEL_BASE, facing));
         variantsToRender.add(createVariantForPart(MODEL_FRONT, facing));
