@@ -42,6 +42,9 @@ import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.gtnewhorizon.gtnhlib.api.BlockModelInfo;
 import com.gtnewhorizon.gtnhlib.api.IBlockModelProvider;
+import com.gtnewhorizon.gtnhlib.blockstate.core.BlockPropertyTrait;
+import com.gtnewhorizon.gtnhlib.blockstate.properties.DirectionBlockProperty;
+import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
 import com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
 import com.gtnewhorizon.gtnhlib.client.model.color.IBlockColor;
@@ -75,36 +78,42 @@ import ruiseki.okbackpack.common.entity.EntityBackpack;
 import ruiseki.okbackpack.common.helpers.InventoryInteractionHelpers;
 import ruiseki.okbackpack.compat.Mods;
 import ruiseki.okcore.block.BlockTile;
-import ruiseki.okcore.block.property.BlockProperty;
-import ruiseki.okcore.block.property.DirectionProperty;
 import ruiseki.okcore.helper.ItemNBTHelpers;
 import ruiseki.okcore.helper.LangHelpers;
 import ruiseki.okcore.item.ItemBlockBauble;
 
 public class BlockBackpack extends BlockTile implements IBlockModelProvider, BlockModelInfo, IBlockColor {
 
-    @BlockProperty
-    public final static DirectionProperty DIRECTION_PROPERTY = DirectionProperty
-        .facing(ForgeDirection.NORTH, (world, x, y, z) -> {
+    public static final DirectionBlockProperty DIRECTION_PROPERTY = new DirectionBlockProperty() {
+
+        @Override
+        public String getName() {
+            return "facing";
+        }
+
+        @Override
+        public boolean hasTrait(BlockPropertyTrait trait) {
+            return trait == BlockPropertyTrait.SupportsWorld;
+        }
+
+        @Override
+        public ForgeDirection getValue(IBlockAccess world, int x, int y, int z) {
             TileEntity te = world.getTileEntity(x, y, z);
-            if (te instanceof TEBackpack tile) {
-                return tile.getFacing();
-            }
-            return ForgeDirection.NORTH;
-        }, (world, x, y, z, value) -> {
+            return te instanceof TEBackpack tile ? tile.getFacing() : ForgeDirection.NORTH;
+        }
+
+        @Override
+        public void setValue(World world, int x, int y, int z, ForgeDirection value) {
             TileEntity te = world.getTileEntity(x, y, z);
             if (te instanceof TEBackpack tile) {
                 tile.setFacing(value);
             }
-        });
-
-    @BlockProperty
-    public final static TierProperty TIER_PROPERTY = TierProperty.tier(LEATHER, (world, x, y, z) -> {
-        Block block = world.getBlock(x, y, z);
-        if (block instanceof BlockBackpack backpack) {
-            return backpack.getTierId();
         }
-        return LEATHER;
+    };
+
+    public static final TierProperty TIER_PROPERTY = TierProperty.tier(LEATHER, (world, x, y, z) -> {
+        Block block = world.getBlock(x, y, z);
+        return block instanceof BlockBackpack backpack ? backpack.getTierId() : LEATHER;
     }, (world, x, y, z, value) -> {});
 
     private final String tierId;
@@ -112,6 +121,8 @@ public class BlockBackpack extends BlockTile implements IBlockModelProvider, Blo
     public BlockBackpack(String tierId) {
         super(Material.cloth, TEBackpack.class);
         this.tierId = tierId;
+        BlockPropertyRegistry.registerBlockItemProperty(this, DIRECTION_PROPERTY, ForgeDirection.NORTH);
+        BlockPropertyRegistry.registerBlockItemProperty(this, TIER_PROPERTY);
         setStepSound(soundTypeCloth);
         setHardness(1f);
     }

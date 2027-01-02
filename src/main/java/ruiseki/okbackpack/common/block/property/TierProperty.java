@@ -10,94 +10,90 @@ import net.minecraft.world.World;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
+import com.gtnewhorizon.gtnhlib.blockstate.core.BlockProperty;
+import com.gtnewhorizon.gtnhlib.blockstate.core.BlockPropertyTrait;
 import com.gtnewhorizon.gtnhlib.blockstate.core.InvalidPropertyTextException;
 
 import ruiseki.okbackpack.api.tier.TierRegistry;
 import ruiseki.okbackpack.common.block.BlockBackpack;
-import ruiseki.okcore.block.property.IProperty;
-import ruiseki.okcore.block.property.PropertyGetter;
-import ruiseki.okcore.block.property.PropertySetter;
 
-public interface TierProperty extends IProperty<String> {
+public interface TierProperty extends BlockProperty<String> {
+
+    @Override
+    default String getName() {
+        return "tier";
+    }
 
     @Override
     default Type getType() {
         return String.class;
     }
 
-    default JsonElement serialize(String value) {
-        return new JsonPrimitive(this.stringify(value));
+    @Override
+    default boolean hasTrait(BlockPropertyTrait trait) {
+        return trait == BlockPropertyTrait.SupportsWorld || trait == BlockPropertyTrait.SupportsStacks;
     }
 
+    @Override
+    default JsonElement serialize(String value) {
+        return new JsonPrimitive(stringify(value));
+    }
+
+    @Override
     default String deserialize(JsonElement element) {
         return element.isJsonPrimitive() && element.getAsJsonPrimitive()
-            .isString() ? this.parse(element.getAsString()) : LEATHER;
+            .isString() ? parse(element.getAsString()) : LEATHER;
     }
 
+    @Override
     default String stringify(String value) {
         return value == null ? LEATHER : value.toLowerCase();
     }
 
+    @Override
     default String parse(String text) throws InvalidPropertyTextException {
         if (text == null || text.isEmpty()) {
             throw new InvalidPropertyTextException("Empty tier id");
         }
 
-        // Tier ids are stored lowercase, so the lookup must not upper case the text or it always misses.
         String id = text.toLowerCase();
         if (!TierRegistry.isRegistered(id)) {
             throw new InvalidPropertyTextException("Unknown backpack tier: " + text);
         }
-
         return id;
     }
 
-    static AbstractTierProperty tier(String defaultValue, PropertyGetter<String> getter,
-        PropertySetter<String> setter) {
-        return construct("tier", defaultValue, getter, setter);
-    }
+    static TierProperty tier(String defaultValue, WorldGetter<String> getter, WorldSetter<String> setter) {
+        return new TierProperty() {
 
-    static AbstractTierProperty construct(String name, String defaultValue, final PropertyGetter<String> getter,
-        final PropertySetter<String> setter) {
-        return new AbstractTierProperty(name, defaultValue) {
-
+            @Override
             public String getValue(ItemStack stack) {
                 return stack.getItem() instanceof BlockBackpack.ItemBackpack backpack ? backpack.getTierId()
-                    : this.getDefaultValue();
+                    : defaultValue;
             }
 
-            public String getValue(IBlockAccess w, int x, int y, int z) {
-                String r = getter.get(w, x, y, z);
-                return r != null ? r : this.getDefaultValue();
+            @Override
+            public String getValue(IBlockAccess world, int x, int y, int z) {
+                String value = getter.get(world, x, y, z);
+                return value != null ? value : defaultValue;
             }
 
-            public void setValue(World w, int x, int y, int z, String v) {
-                setter.accept(w, x, y, z, v);
+            @Override
+            public void setValue(World world, int x, int y, int z, String value) {
+                setter.accept(world, x, y, z, value);
             }
         };
     }
 
-    public abstract static class AbstractTierProperty implements TierProperty {
+    @FunctionalInterface
+    interface WorldGetter<T> {
 
-        private String name;
-        private String defaultValue;
+        T get(IBlockAccess world, int x, int y, int z);
+    }
 
-        public AbstractTierProperty(String name, String defaultValue) {
-            this.name = name;
-            this.defaultValue = defaultValue;
-        }
+    @FunctionalInterface
+    interface WorldSetter<T> {
 
-        public AbstractTierProperty setName(String name) {
-            this.name = name;
-            return this;
-        }
-
-        public String getDefaultValue() {
-            return this.defaultValue;
-        }
-
-        public String getName() {
-            return this.name;
-        }
+        void accept(World world, int x, int y, int z, T value);
     }
 }
